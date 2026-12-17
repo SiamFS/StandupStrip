@@ -33,6 +33,7 @@ export interface StandupSummaryResponse {
     summaryText: string;
     generatedByAi: boolean;
     createdAt: string;
+    aiModel: string | null;
 }
 
 export interface WeeklySummaryResponse {
@@ -43,4 +44,5 @@ export interface WeeklySummaryResponse {
     summaryText: string;
     sentToOwner: boolean;
     createdAt: string;
+    aiModel: string | null;
 }

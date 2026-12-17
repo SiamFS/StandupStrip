@@ -16,4 +16,5 @@ public class StandupSummaryResponse {
     private String summaryText;
     private boolean generatedByAi;
     private LocalDateTime createdAt;
+    private String aiModel;
 }

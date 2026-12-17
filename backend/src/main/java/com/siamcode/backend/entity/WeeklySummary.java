@@ -36,6 +36,10 @@ public class WeeklySummary {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    /** Model that wrote the summary, "template" for the built-in template, null for older rows. */
+    @Column
+    private String aiModel;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

@@ -39,9 +39,13 @@ public class StandupApplication {
             copyEnvToProperty("DATABASE_PASSWORD");
             copyEnvToProperty("JWT_SECRET");
             copyEnvToProperty("JWT_EXPIRATION");
-            copyEnvToProperty("GEMINI_API_KEY");
-            copyEnvToProperty("GEMINI_API_URL");
-            copyEnvToProperty("GEMINI_MODEL");
+            copyEnvToProperty("AI_CHAT_URL");
+            copyEnvToProperty("AI_CHAT_KEY");
+            copyEnvToProperty("AI_CHAT_MODEL");
+            copyEnvToProperty("AI_CHAT_FALLBACK_MODEL");
+            copyEnvToProperty("AI_CHAT_REASONING_EFFORT");
+            copyEnvToProperty("AI_CHAT_TIMEOUT_SECONDS");
+            copyEnvToProperty("AI_CHAT_MAX_INPUT_CHARS");
             copyEnvToProperty("BREVO_API_KEY");
             copyEnvToProperty("BREVO_FROM_EMAIL");
             copyEnvToProperty("BREVO_FROM_NAME");

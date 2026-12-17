@@ -702,9 +702,12 @@ Authorization: Bearer <token>
   "date": "2026-01-02",
   "summaryText": "## Team Summary — January 2, 2026\n\n### Overview\nThe team made significant progress on both backend and frontend development. 2 of 3 team members submitted standups.\n\n### Key Themes\n- **API Development:** Completed integration work (John)\n- **Frontend:** Dashboard UI components in progress (John)\n- **Design:** Mockups completed, moving to implementation (Jane)\n\n### Blockers\n1. **Design Review Needed** — John is waiting for design feedback",
   "generatedByAi": true,
-  "createdAt": "2026-01-02T11:00:00Z"
+  "createdAt": "2026-01-02T11:00:00Z",
+  "aiModel": "openai/gpt-oss-120b"
 }
 ```
+
+`aiModel` names the model that wrote the summary. It is `"template"` (with `generatedByAi: false`) when no AI model was available and the built-in template was used, and `null` for summaries created before this field existed. AI provider failures never cause an error response: the template is returned instead.
 
 **Error Responses:**
 | Status | Condition |
@@ -751,9 +754,9 @@ Authorization: Bearer <token>
 
 ---
 
-### POST /api/summaries/teams/{teamId}/weekly
+### POST /api/weekly-summaries/teams/{teamId}/generate
 
-Generate an AI-powered weekly summary for the team and email it to the owner.
+Generate an AI-powered summary of the last 7 days (including today) and email it to the team owner. The email is sent only after the summary is saved.
 
 **Headers:**
 ```
@@ -763,14 +766,23 @@ Authorization: Bearer <token>
 **Success Response (200 OK):**
 ```json
 {
-  "message": "Weekly summary generated and sent to your email!"
+  "id": 1,
+  "teamId": 1,
+  "weekStartDate": "2026-12-12",
+  "weekEndDate": "2026-12-18",
+  "summaryText": "## 📅 Weekly Summary: 2026-12-12 to 2026-12-18\n\n**Total Standups:** 9\n\n---\n\n...",
+  "sentToOwner": true,
+  "createdAt": "2026-12-18T11:00:00",
+  "aiModel": "openai/gpt-oss-120b"
 }
 ```
+
+`aiModel` follows the same rules as for daily summaries.
 
 **Error Responses:**
 | Status | Condition |
 |--------|-----------|
-| 400 | No standups in the last 7 days |
+| 400 | No standups in the last 7 days, or a summary already exists for this week |
 | 403 | Not team owner |
 
 ---
