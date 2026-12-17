@@ -37,13 +37,13 @@ services:
       - key: JWT_EXPIRATION
         value: 86400000
       
-      # Gemini AI
-      - key: GEMINI_API_KEY
+      # AI summaries (Groq, OpenAI-compatible API). Other AI_CHAT_* settings have defaults.
+      - key: AI_CHAT_KEY
         sync: false
-      - key: GEMINI_API_URL
-        value: https://generativelanguage.googleapis.com/v1beta
-      - key: GEMINI_MODEL
-        value: gemini-2.0-flash-exp
+      - key: AI_CHAT_MODEL
+        value: openai/gpt-oss-120b
+      - key: AI_CHAT_FALLBACK_MODEL
+        value: openai/gpt-oss-20b
       
       # Email Configuration (Brevo HTTP API)
       - key: BREVO_API_KEY

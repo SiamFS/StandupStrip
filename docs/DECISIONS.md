@@ -2,6 +2,26 @@
 
 Significant technical decisions for StandUpStrip, newest first. Each entry records the context, the options considered, the decision and its trade-offs.
 
+## 2026-12-18: Groq for AI summaries, through the OpenAI-compatible API, with a model fallback chain
+
+**Context.** Summaries called Gemini through a provider-specific request with the API key in the URL, threw a 500 whenever the call failed, and had no timeout. The free tiers we can use limit each model to about 10 requests per minute, 100 per day and 8K tokens per minute.
+
+**Options.** Stay on Gemini's own API; Groq's own SDK; Spring AI; the OpenAI-compatible chat completions API that Groq, Gemini and most providers offer.
+
+**Decision.** Call `POST /chat/completions` (OpenAI-compatible) on Groq. Try `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`, then the built-in template, and record which one wrote each summary. A rate limit, timeout, server error or empty answer moves to the next model at once; a rejected key (401/403) goes straight to the template. Standup text sent to the model is capped (`AI_CHAT_MAX_INPUT_CHARS`, default 16000) and members are labelled "Member A", "Member B", so no names or emails leave the server.
+
+**Trade-offs.** Each model has its own quota, so the fallback doubles daily capacity, and the template means users never see an error; the cost is that a template summary is less useful, which the UI labels. The OpenAI-compatible API keeps switching providers to a matter of env vars; Spring AI was rejected as a large dependency for one endpoint, and can be reconsidered for a future RAG feature. Retry-after waits were rejected because the frontend aborts requests after 30 s.
+
+## 2026-12-18: RestClient with JDK HttpClient for outbound HTTP, and AI calls outside DB transactions
+
+**Context.** `RestTemplate` is deprecated in Spring Framework 7.0 (the project uses 7.0.2), and the old client had no timeouts. The summary services held a database transaction open for the whole AI call, which can take seconds, while Neon's free tier has few connections.
+
+**Options.** `RestTemplate`; `WebClient` (needs WebFlux); Apache HttpClient (new dependency); `RestClient` with `JdkClientHttpRequestFactory`.
+
+**Decision.** `RestClient` over the JDK `HttpClient`: 3 s connect timeout and a 10 s read timeout per model attempt, so the worst case of two attempts (26 s) stays under the frontend's 30 s abort. The AI call now runs before any transaction; only the delete-and-insert (daily) or check-and-insert (weekly) runs in a short `TransactionTemplate`, and the weekly email is sent only after that commits. Tests use a real local HTTP server on the JDK's `com.sun.net.httpserver`, as Spring recommends over `MockRestServiceServer`, with no new dependency.
+
+**Trade-offs.** No new dependency and real timeouts. Because the AI call is outside the transaction, two concurrent requests can both call the model; for weekly summaries the second is rejected by the re-check inside the transaction, and for daily summaries the last one wins until a unique constraint on (`team_id`, `date`) arrives with Flyway.
+
 ## 2026-12-18: Upgrade Lombok to 1.18.48 and declare it as an annotation processor
 
 **Context.** VS Code showed false "cannot find symbol: log" errors wherever Lombok's `@Slf4j` is used. The Oracle Java extension (27.0.1) compiles with a bundled JDK 27 javac, and Lombok 1.18.42, the version Spring Boot 4.0.1 manages, cannot initialise inside it. Separately, `./mvnw compile` failed on JDK 23 and newer unless run with `-Dmaven.compiler.proc=full`, because javac no longer runs annotation processors that are not declared.

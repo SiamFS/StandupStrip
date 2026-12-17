@@ -13,7 +13,7 @@
 - **User Authentication** — Email/password with JWT, email verification, and password reset
 - **Team Management** — Create teams, invite members via code, manage settings
 - **Daily Standups** — Submit Yesterday/Today/Blockers updates
-- **AI Summaries** — One-click daily & weekly AI-generated summaries (Google Gemini)
+- **AI Summaries** — One-click daily & weekly AI-generated summaries (Groq: gpt-oss-120b, with gpt-oss-20b and a template as fallbacks)
 - **Participation Heatmap** — GitHub-style activity visualization
 - **Secure Team Deletion** — Password verification for destructive actions
 
@@ -46,7 +46,7 @@
 | Frontend | Next.js 15, React 19, Tailwind CSS, shadcn/ui |
 | Backend | Spring Boot 4, Java 21 |
 | Database | PostgreSQL |
-| AI | Google Gemini API |
+| AI | Groq API (OpenAI-compatible chat completions) |
 | Auth | JWT |
 
 ---
@@ -64,7 +64,7 @@
 - **Node.js** 18+ and npm
 - **Java** 21 (JDK)
 - **PostgreSQL** 14+
-- **Gemini API Key** (from [Google AI Studio](https://aistudio.google.com/))
+- **Groq API Key** (from the [Groq console](https://console.groq.com/keys)); optional, without it summaries use a template
 
 ---
 
@@ -107,8 +107,9 @@ DATABASE_PASSWORD=your_postgres_password
 JWT_SECRET=your_secure_jwt_secret_key_at_least_256_bits
 JWT_EXPIRATION=86400000
 
-# Gemini AI
-GEMINI_API_KEY=your_gemini_api_key
+# AI summaries (Groq). Optional: without a key, summaries use a template.
+# See backend/.env.example for the optional AI_CHAT_* settings.
+AI_CHAT_KEY=your_groq_api_key
 
 # Email (Brevo HTTP API) - leave BREVO_API_KEY empty to disable email
 BREVO_API_KEY=your_brevo_api_key
@@ -118,6 +119,8 @@ BREVO_FROM_NAME=StandUpStrip
 # Frontend URL
 FRONTEND_URL=http://localhost:3000
 ```
+
+> **AI limits.** On Groq's free tier, each model allows about 10 requests per minute and 100 per day (check your own limits at https://console.groq.com/settings/limits). StandUpStrip tries `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`, then a built-in template, so generating a summary never fails because of the AI provider. Each summary shows which model wrote it.
 
 #### Run the Backend
 
