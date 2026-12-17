@@ -22,6 +22,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useParams, useRouter } from "next/navigation";
 import { Team, UserResponse, WeeklySummaryResponse } from "@/lib/types";
 import { toast } from "sonner";
+import { formatAiModel, isTemplateModel } from "@/lib/ai";
 import { DeleteTeamModal } from "@/components/DeleteTeamModal";
 
 export default function TeamSettingsPage() {
@@ -130,7 +131,11 @@ export default function TeamSettingsPage() {
                 {}
             );
             setLatestWeeklySummary(summary);
-            toast.success("Weekly summary generated and sent to your email!");
+            if (isTemplateModel(summary.aiModel)) {
+                toast.warning("AI is unavailable right now, so a template summary was created.");
+            } else {
+                toast.success("Weekly summary generated and sent to your email!");
+            }
             setIsWeeklySummaryDialogOpen(true);
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : "Failed to generate weekly summary";
@@ -347,9 +352,14 @@ export default function TeamSettingsPage() {
                 </ResponsiveModalHeader>
                 <div className="prose prose-sm dark:prose-invert max-w-none px-4 pb-6 overflow-y-auto max-h-[60vh] sm:max-h-96">
                     {latestWeeklySummary ? (
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                            {latestWeeklySummary.summaryText}
-                        </ReactMarkdown>
+                        <>
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                {latestWeeklySummary.summaryText}
+                            </ReactMarkdown>
+                            {formatAiModel(latestWeeklySummary.aiModel) && (
+                                <p className="mt-3 text-xs text-muted-foreground">{formatAiModel(latestWeeklySummary.aiModel)}</p>
+                            )}
+                        </>
                     ) : (
                         <p className="text-muted-foreground">No summary available.</p>
                     )}

@@ -29,6 +29,7 @@ import Link from "next/link";
 import { Team, UserResponse, StandupResponse, StandupSummaryResponse } from "@/lib/types";
 import { Input } from "@/components/ui/Input";
 import { toast } from "sonner";
+import { formatAiModel, isTemplateModel } from "@/lib/ai";
 import { cn } from "@/lib/utils";
 import { StatsCards } from "@/components/StatsCards";
 import ParticipationHeatmap from "@/components/ParticipationHeatmap";
@@ -121,7 +122,11 @@ export default function TeamDetailsPage() {
             setSummary(data);
             setSummaryError(null);
             setIsSummaryOpen(true);
-            toast.success("Summary generated successfully!");
+            if (isTemplateModel(data.aiModel)) {
+                toast.warning("AI is unavailable right now, so a template summary was created.");
+            } else {
+                toast.success("Summary generated successfully!");
+            }
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : "Failed to generate summary";
             setSummaryError(message);
@@ -564,6 +569,9 @@ export default function TeamDetailsPage() {
                                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                                         {summary.summaryText}
                                     </ReactMarkdown>
+                                    {formatAiModel(summary.aiModel) && (
+                                        <p className="mt-3 text-xs text-muted-foreground">{formatAiModel(summary.aiModel)}</p>
+                                    )}
                                 </article>
                             ) : (
                                 <p className="text-sm text-muted-foreground p-4">No summary available.</p>
