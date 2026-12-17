@@ -45,10 +45,16 @@ services:
       - key: GEMINI_MODEL
         value: gemini-2.0-flash-exp
       
-      # Email Configuration (Gmail SMTP)
-      - key: MAIL_USERNAME
+      # Email Configuration (Brevo HTTP API)
+      - key: BREVO_API_KEY
         sync: false
-      - key: MAIL_PASSWORD
+      - key: BREVO_FROM_EMAIL
+        sync: false  # Must be a verified sender in Brevo
+      - key: BREVO_FROM_NAME
+        value: StandUpStrip
+
+      # CORS (comma-separated frontend origins, e.g. your vercel.app URL)
+      - key: ALLOWED_ORIGINS
         sync: false
       
       # Frontend URL (for email verification links)
