@@ -131,6 +131,13 @@ While planning:
   - controller → service → repository;
   - DTOs in `dto/`, mapping in `EntityMapper`;
   - frontend API calls through `lib/api.ts` and `lib/endpoints.ts`.
+- **UI polish: use the `unslop` skill.** When a task polishes, cleans up or redesigns a frontend screen, or the screen shows AI-looking UI (purple gradients, glows, gradient text, emoji labels, uppercase tracked labels, uneven spacing), use the `unslop` skill if your agent has it: `/unslop` in Claude Code, `$unslop` in Codex. It is installed per user, not by this repository. If it is missing, say so in chat; the user installs it with `claude plugin marketplace add heydamir/unslop` and then `claude plugin install unslop@heydamir`.
+  - Its audit and proposed direction go into the plan (section 4). Approval of the plan is the go-ahead it asks for; it never replaces the plan.
+  - Stay in the stack: Tailwind CSS 3, the components in `frontend/components/ui`, fonts through `next/font`. A new npm package follows the Dependencies rule above.
+  - Keep what the product is: features, data, permissions and section order stay unless the plan says otherwise.
+  - Never run its `npm install -D playwright` in `frontend/`. Live-site snapshots and story videos need the user's approval for that run, and their output (`unslop-story/`, screenshots, videos) is never committed.
+  - Generating an image through a paid service needs approval for each image (section 7).
+  - Verify with the frontend type check, lint and build (section 8), and look at the changed screen in the running app before calling it done.
 - **Current APIs only.** Do not add new uses of APIs that the installed framework version deprecates. For example, `RestTemplate` is deprecated in Spring Framework 7.0 in favour of `RestClient`.
 - **Annotation processors.** Only processors listed in `annotationProcessorPaths` in `backend/pom.xml` run. If you add one (for example `spring-boot-configuration-processor`), list it there too.
 

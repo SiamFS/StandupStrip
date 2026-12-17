@@ -1,2 +1,5 @@
 # Downloaded third-party documentation (agent reference copies; see AGENTS.md section 4)
 .docs/reference/
+
+# unslop skill story output (see AGENTS.md section 6)
+unslop-story/
