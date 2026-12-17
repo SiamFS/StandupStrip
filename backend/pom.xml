@@ -28,6 +28,10 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- Overrides the Lombok version managed by Spring Boot 4.0.1 (1.18.42), which does not
+		     support JDK 26+ compilers such as the one bundled in the Oracle VS Code Java extension.
+		     Remove this override once Spring Boot manages 1.18.48 or newer. -->
+		<lombok.version>1.18.48</lombok.version>
 	</properties>
 	<dependencies>
 		<!-- Spring Boot Web -->
@@ -122,6 +126,21 @@
 
 	<build>
 		<plugins>
+			<!-- Since JDK 23, javac runs only explicitly declared annotation processors.
+			     Every processor the build needs must be listed here. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<configuration>
+					<annotationProcessorPaths>
+						<path>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+							<version>${lombok.version}</version>
+						</path>
+					</annotationProcessorPaths>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
