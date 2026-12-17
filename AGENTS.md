@@ -156,7 +156,7 @@ While planning:
   - Real emails (Brevo) and AI calls (Groq/Gemini) use free quotas.
   - Send test emails only to the user's own address, and never trigger invites or reminders to real users.
   - Keep live API calls to the minimum needed to prove a change.
-- **Destructive commands.** Ask before `git reset --hard`, `git clean`, deleting branches, force-pushing, or deleting files you did not create in this task.
+- **Destructive commands.** Ask before `git reset --hard`, `git clean`, force-pushing, or deleting files you did not create in this task. Never delete branches, local or on GitHub, even after a merge.
 - **Shared settings.** Changes to GitHub, Render, Vercel, Neon, Brevo or Groq settings are made by the user, or by an agent only with explicit approval for that specific change.
 
 ## 8. Verification
@@ -213,7 +213,7 @@ While planning:
 - **Never merge PRs into `main`.** You review and merge them yourself. Merging to `main` may auto-deploy to Render and Vercel.
 - **Force-pushing:** never force-push `main`, and ask before force-pushing any branch that has an open PR.
 - **Before handing over,** confirm the PR is mergeable and report the CI and GitGuardian check results.
-- **After a merge,** delete local branches only after you confirm the PR is merged.
+- **After a merge,** keep the branch, locally and on GitHub. Switch back to `main` and pull.
 
 ## 10. Documentation upkeep
 
@@ -259,7 +259,9 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | Plan | Status |
 |---|---|
 | `.docs/plans/2026-12-18-groq-ai-summaries.md` | Draft, awaiting approval |
-| `.docs/plans/2026-12-18-lombok-jdk27-editor-support.md` | In progress |
+| `.docs/plans/2026-12-18-lombok-jdk27-editor-support.md` | In progress: Render JDK 21 build not yet confirmed |
+| `.docs/plans/2026-12-18-unslop-ui-skill.md` | Done |
+| `.docs/plans/2026-12-18-close-plans-keep-branches.md` | Done |
 
 ## 12. Definition of done
 

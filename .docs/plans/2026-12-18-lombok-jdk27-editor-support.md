@@ -97,7 +97,7 @@ Saved in `.docs/reference/lombok-changelog-2026-12/` (gitignored):
 - [x] `backend/pom.xml` changed; `./mvnw help:evaluate -Dexpression=lombok.version` prints `1.18.48`.
 - [x] `./mvnw -q clean compile`: exit 0. `./mvnw -q test-compile`: exit 0. `./mvnw -q package -DskipTests`: exit 0, and the jar has 0 `lombok` entries.
 - [x] Lombok 1.18.48 prints `sun.misc.Unsafe` deprecation warnings on JDK 25. They are warnings from Lombok itself and do not fail the build.
-- [ ] Docker/JDK 21 build: not verified. The Docker daemon is not running and no JDK 21 is installed. The Render deploy after merge is the JDK 21 check.
-- [ ] Editor: needs "Java: Clean Workspace" or a window reload, then `getDiagnostics` on `EmailService.java`.
+- [ ] Docker/JDK 21 build: not verified; waiting on the user to confirm the Render deploy of `ed1382a`. The Docker daemon is not running and no JDK 21 is installed. The Render deploy after merge is the JDK 21 check.
+- [x] Editor: on 2026-12-18 `getDiagnostics` showed no errors in `EmailService.java`.
 - [x] `AGENTS.md` sections 1, 6, 8, 11 updated; `docs/DECISIONS.md` created.
-- [ ] Commits, push and PR (each needs approval).
+- [x] Commits, push and PR (each approved): PR #11, merged as `ed1382a`.
