@@ -14,18 +14,25 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 /**
- * Email service using Resend API (HTTP-based, works on Render free tier)
- * Fallback to Gmail SMTP if Resend is not configured
+ * Email service using the Brevo transactional email API (HTTP-based, works on
+ * Render free tier where outbound SMTP is blocked). The sender address must be
+ * a verified sender in the Brevo account. If the API key or sender is missing,
+ * emails are skipped.
  */
 @Service
 @Slf4j
 public class EmailService {
 
-    @Value("${resend.api.key:}")
-    private String resendApiKey;
+    private static final String BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
-    @Value("${resend.from.email:onboarding@resend.dev}")
-    private String resendFromEmail;
+    @Value("${brevo.api.key:}")
+    private String brevoApiKey;
+
+    @Value("${brevo.from.email:}")
+    private String brevoFromEmail;
+
+    @Value("${brevo.from.name:StandUpStrip}")
+    private String brevoFromName;
 
     @Value("${frontend.url:http://localhost:3000}")
     private String frontendUrl;
@@ -41,23 +48,23 @@ public class EmailService {
     @jakarta.annotation.PostConstruct
     public void init() {
         log.info("==> Email Service Configuration:");
-        log.info("    Provider: {}", isConfigured() ? "RESEND (HTTP API)" : "DISABLED");
-        log.info("    API Key: {}", resendApiKey.isEmpty() ? "NOT SET"
-                : "***" + resendApiKey.substring(Math.max(0, resendApiKey.length() - 4)));
-        log.info("    From Email: {}", resendFromEmail);
+        log.info("    Provider: {}", isConfigured() ? "BREVO (HTTP API)" : "DISABLED");
+        log.info("    API Key: {}", brevoApiKey.isEmpty() ? "NOT SET"
+                : "***" + brevoApiKey.substring(Math.max(0, brevoApiKey.length() - 4)));
+        log.info("    From: {} <{}>", brevoFromName, brevoFromEmail.isEmpty() ? "NOT SET" : brevoFromEmail);
         log.info("    Frontend URL: {}", frontendUrl);
         log.info("    Status: {}", isConfigured() ? "READY" : "DISABLED");
     }
 
     /**
-     * Check if email service is configured
+     * Check if email service is configured (API key and verified sender both set)
      */
     public boolean isConfigured() {
-        return !resendApiKey.isEmpty();
+        return !brevoApiKey.isBlank() && !brevoFromEmail.isBlank();
     }
 
     /**
-     * Send email using Resend API (async)
+     * Send email using Brevo API (async)
      */
     public void sendHtmlEmail(String to, String subject, String htmlContent) {
         if (!isConfigured()) {
@@ -65,7 +72,7 @@ public class EmailService {
             return;
         }
 
-        log.info("Queuing email to: {} via Resend (async)", to);
+        log.info("Queuing email to: {} via Brevo (async)", to);
         CompletableFuture.runAsync(() -> doSendEmail(to, subject, htmlContent), emailExecutor)
                 .exceptionally(ex -> {
                     log.error("Async email failed to {}: {}", to, ex.getMessage(), ex);
@@ -74,34 +81,37 @@ public class EmailService {
     }
 
     /**
-     * Actually send the email via Resend API
+     * Actually send the email via Brevo API
      */
     private void doSendEmail(String to, String subject, String htmlContent) {
         try {
             String jsonBody = """
                     {
-                        "from": "%s",
-                        "to": ["%s"],
-                        "subject": "%s",
-                        "html": %s
+                        "sender": { "name": %s, "email": %s },
+                        "to": [ { "email": %s } ],
+                        "subject": %s,
+                        "htmlContent": %s
                     }
                     """.formatted(
-                    resendFromEmail,
-                    to,
-                    subject.replace("\"", "\\\""),
+                    escapeJson(brevoFromName),
+                    escapeJson(brevoFromEmail),
+                    escapeJson(to),
+                    escapeJson(subject),
                     escapeJson(htmlContent));
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.resend.com/emails"))
-                    .header("Authorization", "Bearer " + resendApiKey)
+                    .uri(URI.create(BREVO_API_URL))
+                    .header("api-key", brevoApiKey)
                     .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .timeout(java.time.Duration.ofSeconds(30))
                     .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                     .build();
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                log.info("Email sent successfully to: {} via Resend", to);
+                log.info("Email sent successfully to: {} via Brevo", to);
             } else {
                 log.error("Failed to send email to {}: Status={}, Response={}", to, response.statusCode(),
                         response.body());

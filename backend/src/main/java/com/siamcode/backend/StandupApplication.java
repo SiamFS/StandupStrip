@@ -42,8 +42,9 @@ public class StandupApplication {
             copyEnvToProperty("GEMINI_API_KEY");
             copyEnvToProperty("GEMINI_API_URL");
             copyEnvToProperty("GEMINI_MODEL");
-            copyEnvToProperty("RESEND_API_KEY");
-            copyEnvToProperty("RESEND_FROM_EMAIL");
+            copyEnvToProperty("BREVO_API_KEY");
+            copyEnvToProperty("BREVO_FROM_EMAIL");
+            copyEnvToProperty("BREVO_FROM_NAME");
             copyEnvToProperty("FRONTEND_URL");
 
             System.out.println("==> Environment configured for cloud deployment\n");
@@ -90,9 +91,9 @@ public class StandupApplication {
             }
 
             // Debug output for email configuration
-            String resendKey = envVars.get("RESEND_API_KEY");
+            String brevoKey = envVars.get("BREVO_API_KEY");
             System.out.println(
-                    "    Resend API: " + (resendKey != null && !resendKey.isEmpty() ? "CONFIGURED" : "NOT SET"));
+                    "    Brevo API: " + (brevoKey != null && !brevoKey.isEmpty() ? "CONFIGURED" : "NOT SET"));
 
             System.out.println("==> Environment variables loaded successfully\n");
 

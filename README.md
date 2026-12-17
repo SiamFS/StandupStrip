@@ -110,9 +110,10 @@ JWT_EXPIRATION=86400000
 # Gemini AI
 GEMINI_API_KEY=your_gemini_api_key
 
-# Email (Gmail SMTP)
-MAIL_USERNAME=your_email@gmail.com
-MAIL_PASSWORD=your_app_password
+# Email (Brevo HTTP API) - leave BREVO_API_KEY empty to disable email
+BREVO_API_KEY=your_brevo_api_key
+BREVO_FROM_EMAIL=your_verified_sender@gmail.com
+BREVO_FROM_NAME=StandUpStrip
 
 # Frontend URL
 FRONTEND_URL=http://localhost:3000
