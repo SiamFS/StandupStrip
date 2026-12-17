@@ -55,6 +55,7 @@ public class EntityMapper {
                 summary.getDate(),
                 summary.getSummaryText(),
                 summary.isGeneratedByAi(),
-                summary.getCreatedAt());
+                summary.getCreatedAt(),
+                summary.getAiModel());
     }
 }

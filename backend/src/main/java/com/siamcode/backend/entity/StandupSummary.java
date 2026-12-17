@@ -33,6 +33,10 @@ public class StandupSummary {
     @Column(nullable = false)
     private boolean generatedByAi;
 
+    /** Model that wrote the summary, "template" for the built-in template, null for older rows. */
+    @Column
+    private String aiModel;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

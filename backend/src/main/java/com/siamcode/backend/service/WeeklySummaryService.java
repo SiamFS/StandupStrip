@@ -12,10 +12,12 @@ import com.siamcode.backend.repository.StandupRepository;
 import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.repository.UserRepository;
 import com.siamcode.backend.repository.WeeklySummaryRepository;
-import lombok.RequiredArgsConstructor;
+import com.siamcode.backend.service.ai.AiSummary;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -24,9 +26,11 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class WeeklySummaryService {
+
+    private static final String DUPLICATE_WEEK_MESSAGE =
+            "Weekly summary already exists for this week. Try again next week or view the existing summary.";
 
     private final WeeklySummaryRepository weeklySummaryRepository;
     private final StandupRepository standupRepository;
@@ -35,8 +39,26 @@ public class WeeklySummaryService {
     private final TeamService teamService;
     private final AIService aiService;
     private final EmailService emailService;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
+    public WeeklySummaryService(WeeklySummaryRepository weeklySummaryRepository, StandupRepository standupRepository,
+            TeamRepository teamRepository, UserRepository userRepository, TeamService teamService,
+            AIService aiService, EmailService emailService, PlatformTransactionManager transactionManager) {
+        this.weeklySummaryRepository = weeklySummaryRepository;
+        this.standupRepository = standupRepository;
+        this.teamRepository = teamRepository;
+        this.userRepository = userRepository;
+        this.teamService = teamService;
+        this.aiService = aiService;
+        this.emailService = emailService;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
+    }
+
+    /**
+     * Generates the weekly summary and emails it to the owner. The AI call runs outside any
+     * database transaction; the duplicate-week check is repeated inside the short insert
+     * transaction, and the email is sent only after that transaction has committed.
+     */
     public WeeklySummaryResponse generateAndSendWeeklySummary(Long teamId, Long currentUserId) {
         // Verify ownership
         Team team = teamRepository.findById(teamId)
@@ -53,8 +75,7 @@ public class WeeklySummaryService {
 
         // Check if summary already exists for this week
         if (weeklySummaryRepository.findByTeamIdAndWeekStartDate(teamId, weekStart).isPresent()) {
-            throw new BadRequestException(
-                    "Weekly summary already exists for this week. Try again next week or view the existing summary.");
+            throw new BadRequestException(DUPLICATE_WEEK_MESSAGE);
         }
 
         // Get all standups for the week
@@ -64,35 +85,40 @@ public class WeeklySummaryService {
             throw new BadRequestException("No standups found for this week. Cannot generate summary.");
         }
 
-        // Generate AI summary
-        String summaryText = aiService.generateStandupSummary(standups);
+        AiSummary aiSummary = aiService.summarizeWeekly(standups, weekStart, weekEnd);
 
         // Prepend week info to summary
         String fullSummary = String.format("## 📅 Weekly Summary: %s to %s\n\n**Total Standups:** %d\n\n---\n\n%s",
-                weekStart, weekEnd, standups.size(), summaryText);
+                weekStart, weekEnd, standups.size(), aiSummary.text());
 
-        // Save weekly summary
-        WeeklySummary weeklySummary = new WeeklySummary();
-        weeklySummary.setTeamId(teamId);
-        weeklySummary.setWeekStartDate(weekStart);
-        weeklySummary.setWeekEndDate(weekEnd);
-        weeklySummary.setSummaryText(fullSummary);
-        weeklySummary.setSentToOwner(false);
-
-        // Send email to owner
         User owner = userRepository.findById(team.getOwnerUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Team owner not found"));
 
+        WeeklySummary savedSummary = transactionTemplate.execute(status -> {
+            // Re-check: another request may have saved this week while the AI call ran
+            if (weeklySummaryRepository.findByTeamIdAndWeekStartDate(teamId, weekStart).isPresent()) {
+                throw new BadRequestException(DUPLICATE_WEEK_MESSAGE);
+            }
+            WeeklySummary weeklySummary = new WeeklySummary();
+            weeklySummary.setTeamId(teamId);
+            weeklySummary.setWeekStartDate(weekStart);
+            weeklySummary.setWeekEndDate(weekEnd);
+            weeklySummary.setSummaryText(fullSummary);
+            weeklySummary.setSentToOwner(false);
+            weeklySummary.setAiModel(aiSummary.model());
+            return weeklySummaryRepository.save(weeklySummary);
+        });
+
+        // Send email to owner, only once the summary is committed
         try {
             sendWeeklySummaryEmail(owner, team, fullSummary, weekStart, weekEnd);
-            weeklySummary.setSentToOwner(true);
+            savedSummary.setSentToOwner(true);
+            savedSummary = weeklySummaryRepository.save(savedSummary);
             log.info("Weekly summary email sent to {} for team {}", owner.getEmail(), team.getName());
         } catch (Exception e) {
-            log.error("Failed to send weekly summary email: {}", e.getMessage());
-            // Continue saving even if email fails
+            log.error("Failed to send weekly summary email: {}", e.getClass().getSimpleName());
         }
 
-        WeeklySummary savedSummary = weeklySummaryRepository.save(weeklySummary);
         return toResponse(savedSummary);
     }
 
@@ -150,12 +176,12 @@ public class WeeklySummaryService {
                 </div>
                 """
                 .formatted(
-                        team.getName(),
-                        owner.getName(),
-                        team.getName(),
+                        HtmlUtils.htmlEscape(team.getName()),
+                        HtmlUtils.htmlEscape(owner.getName()),
+                        HtmlUtils.htmlEscape(team.getName()),
                         weekStart,
                         weekEnd,
-                        summary.replace("\n", "<br/>"));
+                        HtmlUtils.htmlEscape(summary).replace("\n", "<br/>"));
 
         emailService.sendHtmlEmail(owner.getEmail(), subject, htmlContent);
     }
@@ -168,6 +194,7 @@ public class WeeklySummaryService {
                 summary.getWeekEndDate(),
                 summary.getSummaryText(),
                 summary.isSentToOwner(),
-                summary.getCreatedAt());
+                summary.getCreatedAt(),
+                summary.getAiModel());
     }
 }

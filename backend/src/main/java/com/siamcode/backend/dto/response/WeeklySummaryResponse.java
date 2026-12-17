@@ -10,5 +10,6 @@ public record WeeklySummaryResponse(
         LocalDate weekEndDate,
         String summaryText,
         boolean sentToOwner,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        String aiModel) {
 }
