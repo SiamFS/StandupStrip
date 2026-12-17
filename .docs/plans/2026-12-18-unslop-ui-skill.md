@@ -1,6 +1,6 @@
 # Plan: use the unslop skill for UI polish work
 
-**Status:** In progress (approved in chat on 2026-12-18)
+**Status:** Done (approved in chat on 2026-12-18; PR #12 merged)
 **Date:** 2026-12-18
 **Branch:** `docs/unslop-ui-skill`
 
@@ -62,5 +62,5 @@ Tell agents in `AGENTS.md` to use the `unslop` skill when a task polishes, clean
 - [x] Plan approved
 - [x] Branch created, `AGENTS.md` and `.gitignore` edited
 - [x] Verification run: `git diff` shows only the two changes; `git check-ignore -v unslop-story/x` prints `.gitignore:5:unslop-story/`
-- [ ] Commit (approval)
-- [ ] Push and PR (approval)
+- [x] Commit (approval): `323efca`
+- [x] Push and PR (approval): PR #12, merged as `9f9543f` at the user's request
