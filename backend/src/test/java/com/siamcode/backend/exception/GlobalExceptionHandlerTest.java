@@ -2,6 +2,7 @@ package com.siamcode.backend.exception;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -56,6 +57,16 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.message").value("Request body is missing or invalid"));
     }
 
+    @Test
+    void dataIntegrityViolationIs409WithoutSql() throws Exception {
+        mockMvc.perform(get("/test/conflict"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message")
+                        .value("This change conflicts with existing data. Refresh and try again."));
+    }
+
     @RestController
     static class ThrowingController {
 
@@ -67,6 +78,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/forbidden")
         String forbidden() {
             throw new ForbiddenException("Only team owners can send reminders");
+        }
+
+        @GetMapping("/test/conflict")
+        String conflict() {
+            throw new DataIntegrityViolationException("duplicate key value violates unique constraint SQL");
         }
 
         @PostMapping("/test/unreadable")

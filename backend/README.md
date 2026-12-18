@@ -17,7 +17,6 @@ A lightweight async standup tool with AI-powered summaries for remote teams.
 - **Spring Boot 4.0.1**
 - **Spring Security** with JWT
 - **Spring Data JPA**
-- **H2 Database** (Development)
 - **PostgreSQL** (Production)
 - **Lombok**
 - **Maven**
@@ -82,13 +81,11 @@ A lightweight async standup tool with AI-powered summaries for remote teams.
 
 The application will start on `http://localhost:8080`
 
-### H2 Console
+### Database schema and tests
 
-Access the H2 database console at: `http://localhost:8080/h2-console`
+The schema is managed by Flyway migrations in `src/main/resources/db/migration`; they run on startup, and Hibernate only validates the schema (`ddl-auto=validate`). Change the schema by adding a new `V<n>__<description>.sql` file, never by editing an applied one.
 
-- **JDBC URL**: `jdbc:h2:mem:standupdb`
-- **Username**: `sa`
-- **Password**: (leave empty)
+Tests that need a database start PostgreSQL 17 with Testcontainers, so Docker must be running for `./mvnw test`.
 
 ## API Documentation
 
@@ -143,21 +140,15 @@ See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) for complete schema documentation.
 
 ## Configuration
 
-### Development (application.properties)
+Settings come from environment variables (see `.env.example`). The schema settings in `application.properties` are:
 
 ```properties
-spring.datasource.url=jdbc:h2:mem:standupdb
-spring.jpa.hibernate.ddl-auto=update
-```
-
-### Production (application-prod.properties)
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/standupdb
-spring.datasource.username=${DB_USERNAME}
-spring.datasource.password=${DB_PASSWORD}
 spring.jpa.hibernate.ddl-auto=validate
+spring.flyway.baseline-on-migrate=true
+spring.flyway.baseline-version=1
 ```
+
+A database that existed before Flyway (production) is baselined at version 1, so `V1__baseline.sql` runs only on new databases.
 
 ### Environment Variables
 

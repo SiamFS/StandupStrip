@@ -255,25 +255,27 @@ public class TeamService {
         Team team = teamRepository.findByInviteCodeAndDeletedFalse(inviteCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid invite code"));
 
-        // Check if already an ACCEPTED member (PENDING means they have an invite to
-        // accept)
-        teamMemberRepository.findByTeamIdAndUserId(team.getId(), userId).ifPresent(existingMember -> {
-            if (existingMember.getStatus() == InvitationStatus.ACCEPTED) {
-                throw new BadRequestException("You are already a member of this team");
-            }
-            if (existingMember.getStatus() == InvitationStatus.PENDING) {
-                throw new BadRequestException(
-                        "You already have a pending invitation to this team. Please accept it from your dashboard.");
-            }
-        });
+        // A REJECTED row is reused, so a user never has two membership rows for one team
+        TeamMember member = teamMemberRepository.findByTeamIdAndUserId(team.getId(), userId)
+                .orElseGet(TeamMember::new);
 
-        TeamMember member = new TeamMember();
-        member.setTeamId(team.getId());
-        member.setUserId(userId);
-        member.setRole("MEMBER");
+        if (member.getStatus() == InvitationStatus.ACCEPTED && member.getId() != null) {
+            throw new BadRequestException("You are already a member of this team");
+        }
+        if (member.getStatus() == InvitationStatus.PENDING) {
+            throw new BadRequestException(
+                    "You already have a pending invitation to this team. Please accept it from your dashboard.");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (member.getId() == null) {
+            member.setTeamId(team.getId());
+            member.setUserId(userId);
+            member.setRole("MEMBER");
+        }
         member.setStatus(InvitationStatus.ACCEPTED);
-        member.setInvitedAt(LocalDateTime.now());
-        member.setRespondedAt(LocalDateTime.now());
+        member.setInvitedAt(now);
+        member.setRespondedAt(now);
         teamMemberRepository.save(member);
     }
 
