@@ -206,11 +206,12 @@ Optimized for common queries:
 
 ## Migration Notes
 
-For production deployment, consider:
-1. **Flyway/Liquibase** for version-controlled migrations
-2. **Audit columns** (created_by, updated_by) for compliance
-3. **Partitioning** on `standups.date` if scaling to 100+ teams
-4. **Read replicas** for reporting queries
+The schema is defined by the Flyway migrations in `src/main/resources/db/migration`, which are the source of truth where this document differs. `V1__baseline.sql` is the schema Hibernate generated before Flyway was adopted; `V2__unique_constraints.sql` adds unique keys on `team_members (team_id, user_id)`, `standups (team_id, user_id, date)`, `standup_summaries (team_id, date)` and `weekly_summaries (team_id, week_start_date)`.
+
+Possible later work:
+1. **Audit columns** (created_by, updated_by) for compliance
+2. **Partitioning** on `standups.date` if scaling to 100+ teams
+3. **Read replicas** for reporting queries
 
 ---
 

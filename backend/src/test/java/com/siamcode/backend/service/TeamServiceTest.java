@@ -4,6 +4,7 @@ import com.siamcode.backend.dto.response.TeamResponse;
 import com.siamcode.backend.entity.InvitationStatus;
 import com.siamcode.backend.entity.Team;
 import com.siamcode.backend.entity.TeamMember;
+import com.siamcode.backend.exception.BadRequestException;
 import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.exception.ResourceNotFoundException;
 import com.siamcode.backend.repository.TeamMemberRepository;
@@ -11,12 +12,16 @@ import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.repository.UserRepository;
 import com.siamcode.backend.util.EntityMapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -86,5 +91,66 @@ class TeamServiceTest {
                 .hasMessage("Team has been deleted");
 
         verifyNoInteractions(teamMemberRepository);
+    }
+
+    @Test
+    void joinTeamByCodeReusesRejectedRow() {
+        Team team = new Team();
+        team.setId(TEAM);
+        when(teamRepository.findByInviteCodeAndDeletedFalse("CODE")).thenReturn(Optional.of(team));
+
+        TeamMember existing = new TeamMember();
+        existing.setId(77L);
+        existing.setTeamId(TEAM);
+        existing.setUserId(MEMBER);
+        existing.setRole("MEMBER");
+        existing.setStatus(InvitationStatus.REJECTED);
+        when(teamMemberRepository.findByTeamIdAndUserId(TEAM, MEMBER)).thenReturn(Optional.of(existing));
+
+        service.joinTeamByCode("CODE", MEMBER);
+
+        ArgumentCaptor<TeamMember> captor = ArgumentCaptor.forClass(TeamMember.class);
+        verify(teamMemberRepository).save(captor.capture());
+        TeamMember saved = captor.getValue();
+        assertThat(saved.getId()).isEqualTo(77L);
+        assertThat(saved.getStatus()).isEqualTo(InvitationStatus.ACCEPTED);
+        assertThat(saved.getRespondedAt()).isNotNull();
+    }
+
+    @Test
+    void joinTeamByCodeRejectsAcceptedMember() {
+        Team team = new Team();
+        team.setId(TEAM);
+        when(teamRepository.findByInviteCodeAndDeletedFalse("CODE")).thenReturn(Optional.of(team));
+
+        TeamMember existing = new TeamMember();
+        existing.setId(77L);
+        existing.setTeamId(TEAM);
+        existing.setUserId(MEMBER);
+        existing.setStatus(InvitationStatus.ACCEPTED);
+        when(teamMemberRepository.findByTeamIdAndUserId(TEAM, MEMBER)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.joinTeamByCode("CODE", MEMBER))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("You are already a member of this team");
+
+        verify(teamMemberRepository, never()).save(any());
+    }
+
+    @Test
+    void joinTeamByCodeCreatesRowForNewUser() {
+        Team team = new Team();
+        team.setId(TEAM);
+        when(teamRepository.findByInviteCodeAndDeletedFalse("CODE")).thenReturn(Optional.of(team));
+        when(teamMemberRepository.findByTeamIdAndUserId(TEAM, MEMBER)).thenReturn(Optional.empty());
+
+        service.joinTeamByCode("CODE", MEMBER);
+
+        ArgumentCaptor<TeamMember> captor = ArgumentCaptor.forClass(TeamMember.class);
+        verify(teamMemberRepository).save(captor.capture());
+        TeamMember saved = captor.getValue();
+        assertThat(saved.getId()).isNull();
+        assertThat(saved.getStatus()).isEqualTo(InvitationStatus.ACCEPTED);
+        assertThat(saved.getRole()).isEqualTo("MEMBER");
     }
 }

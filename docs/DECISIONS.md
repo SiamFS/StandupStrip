@@ -2,6 +2,16 @@
 
 Significant technical decisions for StandUpStrip, newest first. Each entry records the context, the options considered, the decision and its trade-offs.
 
+## 2026-12-18: Flyway owns the schema; database tests run on Testcontainers PostgreSQL
+
+**Context.** Hibernate `ddl-auto=update` built the schema, so schema changes were unversioned and unreviewed, `update` never adds constraints to existing tables or fixes column types, and the missing unique keys let duplicate memberships, standups and summaries be stored. The only database test needed a hand-started PostgreSQL on `localhost:5432`, and CI supplied one as a service container.
+
+**Options.** Keep `ddl-auto=update`; Liquibase; Flyway. For tests: H2; the CI service container plus a local install; Testcontainers.
+
+**Decision.** Flyway with plain SQL migrations and `ddl-auto=validate`. `V1__baseline.sql` is the schema Hibernate generated from the entities, dumped from PostgreSQL 17, and `V2__unique_constraints.sql` adds the four unique keys. Production has no Flyway history, so `baseline-on-migrate` records it at version 1 and runs only V2. Database tests start `postgres:17` through Testcontainers with a `@ServiceConnection` bean, and a duplicate insert that loses a race returns 409.
+
+**Trade-offs.** Flyway is the smallest tool that gives versioned, reviewable SQL, and Spring Boot manages it. `baseline-on-migrate` removes Flyway's guard against migrating the wrong database, which is acceptable with one database per environment set by env vars. If production already holds duplicates, V2 fails and the new deploy doesn't start, so production is checked read-only before the first deploy. Testcontainers needs Docker locally, but tests run against the same engine as Neon, which H2 would not.
+
 ## 2026-12-18: 401 means not authenticated, 403 means not allowed
 
 **Context.** Every permission failure threw `UnauthorizedException`, which became a 401, and Spring's default response for a missing or expired JWT was an empty 403. `frontend/lib/api.ts` had an empty 401 handler, so an expired token was never cleared: the user looked logged in while every call failed. Without a reliable distinction, the frontend could not tell "your login is no longer valid" from "you are not allowed to do this".

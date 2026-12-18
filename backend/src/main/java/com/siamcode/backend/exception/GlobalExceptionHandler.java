@@ -1,5 +1,6 @@
 package com.siamcode.backend.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -81,6 +82,17 @@ public class GlobalExceptionHandler {
                                 LocalDateTime.now(),
                                 request.getDescription(false));
                 return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+        }
+
+        @ExceptionHandler(DataIntegrityViolationException.class)
+        public ResponseEntity<ErrorResponse> handleDataIntegrityViolationException(
+                        DataIntegrityViolationException ex, WebRequest request) {
+                ErrorResponse error = new ErrorResponse(
+                                "This change conflicts with existing data. Refresh and try again.",
+                                HttpStatus.CONFLICT.value(),
+                                LocalDateTime.now(),
+                                request.getDescription(false));
+                return new ResponseEntity<>(error, HttpStatus.CONFLICT);
         }
 
         @ExceptionHandler(Exception.class)
