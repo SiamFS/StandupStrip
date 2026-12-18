@@ -256,7 +256,8 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | `.docs/plans/2026-12-18-close-plans-keep-branches.md` | Done |
 | `.docs/plans/2026-12-18-security-known-issues.md` | Done |
 | `.docs/plans/2026-12-18-github-actions-ci.md` | Done |
-| `.docs/plans/2026-12-18-flyway-testcontainers.md` | In progress |
+| `.docs/plans/2026-12-18-flyway-testcontainers.md` | Done |
+| `.docs/plans/2026-12-18-login-account-enumeration.md` | Done |
 
 ## 12. Definition of done
 

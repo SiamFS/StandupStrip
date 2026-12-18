@@ -87,7 +87,8 @@ Authenticate an existing user.
 **Error Responses:**
 | Status | Condition |
 |--------|-----------|
-| 401 | Invalid email or password |
+| 401 | Invalid email or password (also for an email with no account, so login doesn't reveal which emails are registered) |
+| 401 | Email not verified (returned only when the password is correct) |
 
 ---
 

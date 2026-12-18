@@ -1,6 +1,6 @@
 # Plan: Flyway migrations and Testcontainers tests
 
-**Status:** In progress (the user said "make a todo list then implement it" in chat on 2026-12-18)
+**Status:** Done (the user said "make a todo list then implement it" in chat on 2026-12-18; merged in PR #18)
 **Date:** 2026-12-18
 **Branch:** `feat/flyway-testcontainers`
 
@@ -31,8 +31,9 @@ Roadmap step 2 (CI → **Flyway and Testcontainers** → demo mode → …):
 - [x] 12. Docs: `AGENTS.md` (sections 1, 8, 11), `README.md` / `backend/README.md` DB notes, `docs/DECISIONS.md` (create, first entry), `backend/DATABASE_SCHEMA.md` if it describes schema creation
 - [x] 13. Verify: compile, full `./mvnw test` with Docker, `contextLoads`, migrations test. Result 2026-12-18: 66 tests, 0 failures, 0 errors. Also simulated production: the jar started against a throwaway PostgreSQL holding the V1 schema and no Flyway history; Flyway baselined at 1, applied V2, Hibernate validated, app started.
 - [x] Also removed the leftover `spring.h2.console.*` properties (H2 is gone)
-- [ ] 14. **Before merge (needs your approval for each run):** read-only checks on Neon for duplicate rows and the schema shape (section 5)
-- [ ] 15. Commit (your approval), push and PR (your approval)
+- [x] 14. **Before merge (needs your approval for each run):** read-only checks on Neon for duplicate rows and the schema shape (section 5)
+- [x] 15. Commit (your approval), push and PR (your approval). Merged as PR #18 at the user's request; after the Render deploy Neon shows baseline 1 and V2 applied, and all four constraints exist.
+- Result of step 14 (read-only, 2026-12-18): no duplicate groups for any key, no Flyway history, all 47 columns matched V1.
 
 ## 3. Current state (read 2026-12-18)
 
