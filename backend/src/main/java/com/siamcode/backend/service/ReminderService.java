@@ -5,7 +5,7 @@ import com.siamcode.backend.entity.Team;
 import com.siamcode.backend.entity.User;
 import com.siamcode.backend.exception.BadRequestException;
 import com.siamcode.backend.exception.ResourceNotFoundException;
-import com.siamcode.backend.exception.UnauthorizedException;
+import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.StandupRepository;
 import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.repository.UserRepository;
@@ -50,7 +50,7 @@ public class ReminderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + teamId));
 
         if (!team.getOwnerUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("Only team owners can send reminders");
+            throw new ForbiddenException("Only team owners can send reminders");
         }
 
         // Verify target user is a team member
@@ -82,7 +82,7 @@ public class ReminderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + teamId));
 
         if (!team.getOwnerUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("Only team owners can send reminders");
+            throw new ForbiddenException("Only team owners can send reminders");
         }
 
         // Get all team members

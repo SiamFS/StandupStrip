@@ -2,6 +2,16 @@
 
 Significant technical decisions for StandUpStrip, newest first. Each entry records the context, the options considered, the decision and its trade-offs.
 
+## 2026-12-18: 401 means not authenticated, 403 means not allowed
+
+**Context.** Every permission failure threw `UnauthorizedException`, which became a 401, and Spring's default response for a missing or expired JWT was an empty 403. `frontend/lib/api.ts` had an empty 401 handler, so an expired token was never cleared: the user looked logged in while every call failed. Without a reliable distinction, the frontend could not tell "your login is no longer valid" from "you are not allowed to do this".
+
+**Options.** Keep 401 for everything and let the frontend guess from the URL or message; use 403 for permission failures and 401 for missing or invalid authentication; add a refresh-token flow.
+
+**Decision.** 401 is "not authenticated": missing, invalid or expired JWT, and the existing bad-credentials failures in `AuthService`. 403 is "authenticated but not allowed": a new `ForbiddenException` handles every permission throw site. `SecurityConfig` sets an authentication entry point that returns 401 JSON with the standard `ErrorResponse` shape and "Authentication required". On a 401 to a request that sent a token outside `/api/auth/`, the frontend clears `token` and `user` and redirects to `/login?expired=1`.
+
+**Trade-offs.** Permission errors change from 401 to 403, which is a breaking API change for any client relying on the old code, though the frontend shows the same message for both. Refresh tokens were left out as a separate feature. Auth endpoints returning 401 for a wrong password stay excluded from the logout rule so a failed login doesn't redirect in a loop.
+
 ## 2026-12-18: Groq for AI summaries, through the OpenAI-compatible API, with a model fallback chain
 
 **Context.** Summaries called Gemini through a provider-specific request with the API key in the URL, threw a 500 whenever the call failed, and had no timeout. The free tiers we can use limit each model to about 10 requests per minute, 100 per day and 8K tokens per minute.

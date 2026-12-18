@@ -11,7 +11,7 @@ import com.siamcode.backend.entity.User;
 import com.siamcode.backend.entity.InvitationStatus;
 import com.siamcode.backend.exception.BadRequestException;
 import com.siamcode.backend.exception.ResourceNotFoundException;
-import com.siamcode.backend.exception.UnauthorizedException;
+import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.repository.TeamMemberRepository;
 import com.siamcode.backend.repository.UserRepository;
@@ -71,12 +71,16 @@ public class TeamService {
                 .collect(Collectors.toList());
     }
 
-    public TeamResponse getTeamById(Long teamId) {
+    public TeamResponse getTeamById(Long teamId, Long currentUserId) {
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + teamId));
 
         if (team.isDeleted()) {
             throw new ResourceNotFoundException("Team has been deleted");
+        }
+
+        if (!isTeamMember(currentUserId, teamId)) {
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         return entityMapper.toTeamResponse(team);
@@ -93,7 +97,7 @@ public class TeamService {
 
         // Only owner can update
         if (!team.getOwnerUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("Only team owner can update the team");
+            throw new ForbiddenException("Only team owner can update the team");
         }
 
         team.setName(request.getName());
@@ -109,7 +113,7 @@ public class TeamService {
 
         // Only owner can delete
         if (!team.getOwnerUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("Only team owner can delete the team");
+            throw new ForbiddenException("Only team owner can delete the team");
         }
 
         // Soft delete
@@ -128,7 +132,7 @@ public class TeamService {
 
         // Only owner can add members
         if (!team.getOwnerUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("Only team owner can add members");
+            throw new ForbiddenException("Only team owner can add members");
         }
 
         // Find user by email (case-insensitive)
@@ -174,7 +178,7 @@ public class TeamService {
 
         // Only owner can remove members
         if (!team.getOwnerUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("Only team owner can remove members");
+            throw new ForbiddenException("Only team owner can remove members");
         }
 
         // Cannot remove owner
@@ -191,7 +195,11 @@ public class TeamService {
                 .orElse(false);
     }
 
-    public List<UserResponse> getTeamMembers(Long teamId) {
+    public List<UserResponse> getTeamMembers(Long teamId, Long currentUserId) {
+        if (!isTeamMember(currentUserId, teamId)) {
+            throw new ForbiddenException("You are not a member of this team");
+        }
+
         // Find all ACCEPTED team members
         List<TeamMember> members = teamMemberRepository.findByTeamId(teamId)
                 .stream()
@@ -303,7 +311,7 @@ public class TeamService {
 
         // Only owner can see pending invitations
         if (!team.getOwnerUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("Only team owner can view pending invitations");
+            throw new ForbiddenException("Only team owner can view pending invitations");
         }
 
         List<TeamMember> pendingMembers = teamMemberRepository.findByTeamId(teamId)

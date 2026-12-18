@@ -8,7 +8,7 @@ import com.siamcode.backend.entity.User;
 import com.siamcode.backend.exception.BadRequestException;
 import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.exception.ResourceNotFoundException;
-import com.siamcode.backend.exception.UnauthorizedException;
+import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.StandupRepository;
 import com.siamcode.backend.repository.UserRepository;
 import com.siamcode.backend.util.EntityMapper;
@@ -34,7 +34,7 @@ public class StandupService {
     public StandupResponse createStandup(Long teamId, Long userId, CreateStandupRequest request) {
         // Verify user is a team member
         if (!teamService.isTeamMember(userId, teamId)) {
-            throw new UnauthorizedException("You are not a member of this team");
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         LocalDate today = LocalDate.now();
@@ -81,7 +81,7 @@ public class StandupService {
 
         // Only owner can update
         if (!standup.getUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("You can only update your own standups");
+            throw new ForbiddenException("You can only update your own standups");
         }
 
         // Only allow updates on the same day
@@ -118,7 +118,7 @@ public class StandupService {
     public List<StandupResponse> getStandupsByTeamAndDate(Long teamId, LocalDate date, Long currentUserId) {
         // Verify user is a team member
         if (!teamService.isTeamMember(currentUserId, teamId)) {
-            throw new UnauthorizedException("You are not a member of this team");
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         return standupRepository.findByTeamIdAndDate(teamId, date).stream()
@@ -133,7 +133,7 @@ public class StandupService {
             Long currentUserId) {
         // Verify user is a team member
         if (!teamService.isTeamMember(currentUserId, teamId)) {
-            throw new UnauthorizedException("You are not a member of this team");
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         if (startDate.isAfter(endDate)) {
@@ -155,7 +155,7 @@ public class StandupService {
 
         // Only owner can delete
         if (!standup.getUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("You can only delete your own standups");
+            throw new ForbiddenException("You can only delete your own standups");
         }
 
         standupRepository.delete(standup);
@@ -169,7 +169,7 @@ public class StandupService {
             Long currentUserId) {
         // Verify user is a team member
         if (!teamService.isTeamMember(currentUserId, teamId)) {
-            throw new UnauthorizedException("You are not a member of this team");
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         LocalDate oneYearAgo = LocalDate.now().minusYears(1);

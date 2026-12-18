@@ -37,13 +37,15 @@ public class TeamController {
 
     @GetMapping("/{teamId}")
     public ResponseEntity<TeamResponse> getTeamById(@PathVariable Long teamId) {
-        TeamResponse team = teamService.getTeamById(teamId);
+        Long currentUserId = securityHelper.getCurrentUserId();
+        TeamResponse team = teamService.getTeamById(teamId, currentUserId);
         return ResponseEntity.ok(team);
     }
 
     @GetMapping("/{teamId}/members")
     public ResponseEntity<List<UserResponse>> getTeamMembers(@PathVariable Long teamId) {
-        List<UserResponse> members = teamService.getTeamMembers(teamId);
+        Long currentUserId = securityHelper.getCurrentUserId();
+        List<UserResponse> members = teamService.getTeamMembers(teamId, currentUserId);
         return ResponseEntity.ok(members);
     }
 

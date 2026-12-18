@@ -4,6 +4,7 @@ import com.siamcode.backend.dto.request.RegisterRequest;
 import com.siamcode.backend.dto.response.UserResponse;
 import com.siamcode.backend.entity.User;
 import com.siamcode.backend.exception.BadRequestException;
+import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.exception.ResourceNotFoundException;
 import com.siamcode.backend.repository.UserRepository;
 import com.siamcode.backend.util.EntityMapper;
@@ -37,18 +38,24 @@ public class UserService {
         return entityMapper.toUserResponse(savedUser);
     }
 
-    public UserResponse getUserById(Long id) {
+    public UserResponse getUserById(Long id, Long currentUserId) {
+        if (!id.equals(currentUserId)) {
+            throw new ForbiddenException("You can only view your own profile");
+        }
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
         return entityMapper.toUserResponse(user);
     }
 
     @Transactional
-    public UserResponse updateUser(Long id, String name) {
+    public UserResponse updateUser(Long id, String name, Long currentUserId) {
+        if (!id.equals(currentUserId)) {
+            throw new ForbiddenException("You can only update your own profile");
+        }
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
-        user.setName(name);
+        user.setName(name.trim());
         User updatedUser = userRepository.save(user);
         return entityMapper.toUserResponse(updatedUser);
     }
