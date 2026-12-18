@@ -40,7 +40,7 @@ function ResetPasswordContent() {
             setIsLoading(true);
             setError("");
             try {
-                await api.post(`/api/auth/reset-password?token=${token}&password=${values.password}`, {});
+                await api.post("/api/auth/reset-password", { token, password: values.password });
                 setIsSuccess(true);
                 setTimeout(() => {
                     router.push("/login");
