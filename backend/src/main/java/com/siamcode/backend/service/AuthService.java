@@ -15,6 +15,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+import java.util.UUID;
+
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -25,6 +28,9 @@ public class AuthService {
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+
+    /** Hash of a random value, compared against when the email is unknown; created on first use. */
+    private volatile String cachedUnknownUserHash;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -59,17 +65,20 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        // Find user by email
-        User user = userService.findByEmail(request.getEmail());
+        Optional<User> found = userRepository.findByEmailIgnoreCase(request.getEmail());
 
-        // Check if verified
-        if (!user.isVerified()) {
-            throw new UnauthorizedException("Email not verified. Please check your inbox.");
+        // An unknown email gets the same answer, after the same hashing work, as a wrong password,
+        // so login can't be used to find out which emails are registered.
+        String passwordHash = found.map(User::getPasswordHash).orElseGet(this::unknownUserPasswordHash);
+        boolean passwordMatches = passwordEncoder.matches(request.getPassword(), passwordHash);
+        if (found.isEmpty() || !passwordMatches) {
+            throw new UnauthorizedException("Invalid email or password");
         }
 
-        // Verify password
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            throw new UnauthorizedException("Invalid email or password");
+        User user = found.get();
+        // Only someone who knows the password learns that the account is unverified
+        if (!user.isVerified()) {
+            throw new UnauthorizedException("Email not verified. Please check your inbox.");
         }
 
         // Generate JWT token
@@ -92,6 +101,15 @@ public class AuthService {
         user.setVerificationToken(null);
         user.setTokenExpiry(null);
         userRepository.save(user);
+    }
+
+    private String unknownUserPasswordHash() {
+        String hash = cachedUnknownUserHash;
+        if (hash == null) {
+            hash = passwordEncoder.encode(UUID.randomUUID().toString());
+            cachedUnknownUserHash = hash;
+        }
+        return hash;
     }
 
     public void initiatePasswordReset(String email) {
