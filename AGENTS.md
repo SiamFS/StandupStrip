@@ -236,15 +236,10 @@ While planning:
 Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed**: verify before relying on them, and remove each one when its fix is merged.
 
 - **Duplicate membership row.** Joining a team by invite code after rejecting an invitation creates a second `team_members` row (`TeamService.joinTeamByCode`). Later lookups then expect one row and would fail with a server error. The Hibernate-generated tables have no unique constraint on (`team_id`, `user_id`) or (`team_id`, `user_id`, `date`).
-- **Unrestricted team reads.** `GET /api/teams/{id}` and `/members` do not check membership. The response includes `inviteCode` and member emails.
-- **Unrestricted user rename.** `PUT /api/users/{id}` does not check that the caller is that user.
 - **Rename erases description.** The team settings page sends only `{ name }`, and `updateTeam` sets `description` to null.
 - **Server-time "today".** "Today" uses the server clock (`LocalDate.now()`, UTC on Render), while the frontend uses the browser's local date. A timezone fix was reverted in commit `3b60ff8`.
 - **Weekly email flag.** The weekly summary is marked `sentToOwner` before the async email send has succeeded.
-- **Reset password in the URL.** `/api/auth/reset-password` takes the new password as a query parameter.
-- **Account lookup leaks.** `/forgot-password` returns 404 for unknown emails, which reveals who has an account.
 - **Unused schema files.** `schema.sql` and `db/migration/V3__add_invitation_status.sql` are never run: there is no migration tool, and the schema comes from `ddl-auto=update`.
-- **Expired token not cleared.** The 401 handler in `frontend/lib/api.ts` is empty, so an expired token is not cleared.
 - **Committed log files.** `backend/build.log` and `backend/start_log.txt` are committed.
 - **Stale README.** It says `cd Trainee_Siam` and describes Gmail SMTP.
 - **Duplicate daily summaries.** Two people generating the same day's summary at the same moment can create two `standup_summaries` rows: there is no unique constraint on (`team_id`, `date`). The Flyway work adds it.
@@ -262,6 +257,7 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | `.docs/plans/2026-12-18-lombok-jdk27-editor-support.md` | In progress: Render JDK 21 build not yet confirmed |
 | `.docs/plans/2026-12-18-unslop-ui-skill.md` | Done |
 | `.docs/plans/2026-12-18-close-plans-keep-branches.md` | Done |
+| `.docs/plans/2026-12-18-security-known-issues.md` | Done |
 
 ## 12. Definition of done
 

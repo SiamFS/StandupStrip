@@ -116,12 +116,24 @@ Email verified successfully. You can now login.
 
 Initiate password reset. Sends reset email if user exists.
 
-**Query Parameters:**
-| Parameter | Type | Required |
-|-----------|------|----------|
-| email | string | Yes |
+**Request Body:**
+```json
+{
+  "email": "john@example.com"
+}
+```
 
-**Success Response (200 OK):** Empty body (always returns 200 for security)
+**Field Validation:**
+| Field | Type | Required | Constraints |
+|-------|------|----------|-------------|
+| email | string | Yes | Valid email format |
+
+**Success Response (200 OK):** Empty body (always returns 200 for security, even for an unknown email)
+
+**Error Responses:**
+| Status | Condition |
+|--------|-----------|
+| 400 | Missing or invalid email format |
 
 ---
 
@@ -129,18 +141,26 @@ Initiate password reset. Sends reset email if user exists.
 
 Reset password using token from email link.
 
-**Query Parameters:**
-| Parameter | Type | Required |
-|-----------|------|----------|
-| token | string | Yes |
-| password | string | Yes |
+**Request Body:**
+```json
+{
+  "token": "reset-token-from-email",
+  "password": "newPassword123"
+}
+```
+
+**Field Validation:**
+| Field | Type | Required | Constraints |
+|-------|------|----------|-------------|
+| token | string | Yes | Non-blank |
+| password | string | Yes | Minimum 8 characters |
 
 **Success Response (200 OK):** Empty body
 
 **Error Responses:**
 | Status | Condition |
 |--------|-----------|
-| 400 | Invalid or expired token |
+| 400 | Invalid or expired token, or validation error |
 
 ---
 
@@ -215,6 +235,7 @@ Authorization: Bearer <token>
 | Status | Condition |
 |--------|-----------|
 | 401 | Missing or invalid token |
+| 403 | Cannot view another user's profile |
 | 404 | User not found |
 
 ---
@@ -235,6 +256,11 @@ Authorization: Bearer <token>
 }
 ```
 
+**Field Validation:**
+| Field | Type | Required | Constraints |
+|-------|------|----------|-------------|
+| name | string | Yes | 2-255 characters |
+
 **Success Response (200 OK):**
 ```json
 {
@@ -247,6 +273,7 @@ Authorization: Bearer <token>
 **Error Responses:**
 | Status | Condition |
 |--------|-----------|
+| 400 | Missing or invalid name |
 | 401 | Missing or invalid token |
 | 403 | Cannot update other user's profile |
 | 404 | User not found |
@@ -338,6 +365,8 @@ Authorization: Bearer <token>
 **Error Responses:**
 | Status | Condition |
 |--------|-----------|
+| 401 | Missing or invalid token |
+| 403 | Not a team member |
 | 404 | Team not found or deleted |
 
 ---
@@ -420,6 +449,12 @@ Authorization: Bearer <token>
   }
 ]
 ```
+
+**Error Responses:**
+| Status | Condition |
+|--------|-----------|
+| 401 | Missing or invalid token |
+| 403 | Not a team member |
 
 ---
 
@@ -854,11 +889,13 @@ All error responses follow this structure:
 | 201 | Created | Successful POST |
 | 204 | No Content | Successful DELETE |
 | 400 | Bad Request | Validation error, business rule violation |
-| 401 | Unauthorized | Missing or invalid JWT token |
-| 403 | Forbidden | Not authorized for this action |
+| 401 | Unauthorized | Not authenticated: missing, invalid or expired JWT token, or bad credentials |
+| 403 | Forbidden | Authenticated but not allowed to do this |
 | 404 | Not Found | Resource does not exist |
 | 409 | Conflict | Duplicate resource (e.g., email) |
 | 500 | Internal Server Error | Unexpected server error |
+
+**401 vs 403:** a 401 means the request has no valid login (the frontend clears the session and sends the user to the login page). A 403 means the user is logged in but the action is not allowed for them; the session stays.
 
 ---
 

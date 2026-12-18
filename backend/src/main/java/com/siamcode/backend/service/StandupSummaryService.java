@@ -5,7 +5,7 @@ import com.siamcode.backend.entity.Standup;
 import com.siamcode.backend.entity.StandupSummary;
 import com.siamcode.backend.exception.BadRequestException;
 import com.siamcode.backend.exception.ResourceNotFoundException;
-import com.siamcode.backend.exception.UnauthorizedException;
+import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.StandupSummaryRepository;
 import com.siamcode.backend.service.ai.AiSummary;
 import com.siamcode.backend.util.EntityMapper;
@@ -45,7 +45,7 @@ public class StandupSummaryService {
     public StandupSummaryResponse generateSummary(Long teamId, LocalDate date, Long currentUserId) {
         // Verify user is a team member
         if (!teamService.isTeamMember(currentUserId, teamId)) {
-            throw new UnauthorizedException("You are not a member of this team");
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         // Get all standups for this team and date
@@ -76,7 +76,7 @@ public class StandupSummaryService {
     public StandupSummaryResponse getSummaryByTeamAndDate(Long teamId, LocalDate date, Long currentUserId) {
         // Verify user is a team member
         if (!teamService.isTeamMember(currentUserId, teamId)) {
-            throw new UnauthorizedException("You are not a member of this team");
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         // Return null if no summary exists (instead of throwing 404)
@@ -89,7 +89,7 @@ public class StandupSummaryService {
             Long currentUserId) {
         // Verify user is a team member
         if (!teamService.isTeamMember(currentUserId, teamId)) {
-            throw new UnauthorizedException("You are not a member of this team");
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         if (startDate.isAfter(endDate)) {

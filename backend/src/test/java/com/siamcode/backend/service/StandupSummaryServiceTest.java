@@ -3,7 +3,7 @@ package com.siamcode.backend.service;
 import com.siamcode.backend.dto.response.StandupSummaryResponse;
 import com.siamcode.backend.entity.Standup;
 import com.siamcode.backend.entity.StandupSummary;
-import com.siamcode.backend.exception.UnauthorizedException;
+import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.StandupSummaryRepository;
 import com.siamcode.backend.service.ai.AiSummary;
 import com.siamcode.backend.util.EntityMapper;
@@ -111,7 +111,7 @@ class StandupSummaryServiceTest {
         when(teamService.isTeamMember(USER, TEAM)).thenReturn(false);
 
         assertThatThrownBy(() -> service.generateSummary(TEAM, DAY, USER))
-                .isInstanceOf(UnauthorizedException.class);
+                .isInstanceOf(ForbiddenException.class);
 
         verifyNoInteractions(aiService, transactionManager);
         verify(repository, never()).delete(any());

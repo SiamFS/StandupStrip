@@ -1,7 +1,9 @@
 package com.siamcode.backend.controller;
 
+import com.siamcode.backend.dto.request.ForgotPasswordRequest;
 import com.siamcode.backend.dto.request.LoginRequest;
 import com.siamcode.backend.dto.request.RegisterRequest;
+import com.siamcode.backend.dto.request.ResetPasswordRequest;
 import com.siamcode.backend.dto.request.VerifyPasswordRequest;
 import com.siamcode.backend.dto.response.AuthResponse;
 import com.siamcode.backend.security.SecurityHelper;
@@ -46,14 +48,14 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<Void> forgotPassword(@RequestParam String email) {
-        authService.initiatePasswordReset(email);
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.initiatePasswordReset(request.getEmail());
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/reset-password")
-    public ResponseEntity<Void> resetPassword(@RequestParam String token, @RequestParam String password) {
-        authService.resetPassword(token, password);
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request.getToken(), request.getPassword());
         return ResponseEntity.ok().build();
     }
 

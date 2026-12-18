@@ -95,6 +95,11 @@ function LoginForm() {
                     </div>
                 </CardHeader>
                 <CardContent>
+                    {searchParams.get("expired") === "1" && (
+                        <div className="p-3 mb-4 rounded-lg text-xs font-semibold text-center bg-amber-500/10 border border-amber-500/20 text-amber-600 animate-in fade-in-0">
+                            Your session expired. Please log in again.
+                        </div>
+                    )}
                     <form onSubmit={formik.handleSubmit} className="space-y-4">
                         <div className="space-y-2">
                             <Label htmlFor="email">Email</Label>

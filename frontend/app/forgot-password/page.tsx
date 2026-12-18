@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
             setIsLoading(true);
             setError("");
             try {
-                await api.post(`/api/auth/forgot-password?email=${values.email}`, {});
+                await api.post("/api/auth/forgot-password", { email: values.email });
                 setIsSubmitted(true);
             } catch (err: any) {
                 setError(err.response?.data || "Something went wrong. Please try again.");

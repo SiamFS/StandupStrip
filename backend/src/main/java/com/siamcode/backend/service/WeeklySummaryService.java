@@ -7,7 +7,7 @@ import com.siamcode.backend.entity.User;
 import com.siamcode.backend.entity.WeeklySummary;
 import com.siamcode.backend.exception.BadRequestException;
 import com.siamcode.backend.exception.ResourceNotFoundException;
-import com.siamcode.backend.exception.UnauthorizedException;
+import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.StandupRepository;
 import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.repository.UserRepository;
@@ -65,7 +65,7 @@ public class WeeklySummaryService {
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found"));
 
         if (!team.getOwnerUserId().equals(currentUserId)) {
-            throw new UnauthorizedException("Only team owner can generate weekly summaries");
+            throw new ForbiddenException("Only team owner can generate weekly summaries");
         }
 
         // Calculate week range (last 7 days including today)
@@ -124,7 +124,7 @@ public class WeeklySummaryService {
 
     public List<WeeklySummaryResponse> getWeeklySummaries(Long teamId, Long currentUserId) {
         if (!teamService.isTeamMember(currentUserId, teamId)) {
-            throw new UnauthorizedException("You are not a member of this team");
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         return weeklySummaryRepository.findByTeamIdOrderByWeekStartDateDesc(teamId)
@@ -135,7 +135,7 @@ public class WeeklySummaryService {
 
     public WeeklySummaryResponse getLatestWeeklySummary(Long teamId, Long currentUserId) {
         if (!teamService.isTeamMember(currentUserId, teamId)) {
-            throw new UnauthorizedException("You are not a member of this team");
+            throw new ForbiddenException("You are not a member of this team");
         }
 
         WeeklySummary summary = weeklySummaryRepository.findFirstByTeamIdOrderByWeekStartDateDesc(teamId)

@@ -10,11 +10,13 @@ import com.siamcode.backend.exception.UnauthorizedException;
 import com.siamcode.backend.repository.UserRepository;
 import com.siamcode.backend.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class AuthService {
 
@@ -72,7 +74,7 @@ public class AuthService {
 
         // Generate JWT token
         String token = jwtUtil.generateToken(user.getId());
-        UserResponse userResponse = userService.getUserById(user.getId());
+        UserResponse userResponse = userService.getUserById(user.getId(), user.getId());
 
         return new AuthResponse(token, userResponse);
     }
@@ -93,8 +95,13 @@ public class AuthService {
     }
 
     public void initiatePasswordReset(String email) {
-        User user = userService.findByEmail(email);
+        var userOptional = userRepository.findByEmailIgnoreCase(email);
+        if (userOptional.isEmpty()) {
+            log.info("Password reset requested for an unknown email");
+            return;
+        }
 
+        User user = userOptional.get();
         String token = java.util.UUID.randomUUID().toString();
         user.setPasswordResetToken(token);
         user.setTokenExpiry(java.time.LocalDateTime.now().plusHours(1));

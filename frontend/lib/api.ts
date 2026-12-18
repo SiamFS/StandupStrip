@@ -42,8 +42,10 @@ class ApiClient {
 
             if (!response.ok) {
                 if (response.status === 401) {
-                    if (typeof window !== "undefined") {
-                        // Unauthorized access handling
+                    if (token && !endpoint.startsWith("/api/auth/") && typeof window !== "undefined") {
+                        localStorage.removeItem("token");
+                        localStorage.removeItem("user");
+                        window.location.assign("/login?expired=1");
                     }
                 }
                 const errorText = await response.text();

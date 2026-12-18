@@ -1,10 +1,13 @@
 package com.siamcode.backend.config;
 
+import com.siamcode.backend.exception.ErrorResponse;
 import com.siamcode.backend.security.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -15,7 +18,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 
@@ -25,6 +30,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final JsonMapper jsonMapper;
 
     @Value("${allowed.origins:http://localhost:3000,http://localhost:3001,http://localhost:5173}")
     private String allowedOrigins;
@@ -58,6 +64,17 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exceptionHandling -> exceptionHandling
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            ErrorResponse error = new ErrorResponse(
+                                    "Authentication required",
+                                    HttpServletResponse.SC_UNAUTHORIZED,
+                                    LocalDateTime.now(),
+                                    request.getRequestURI());
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            jsonMapper.writeValue(response.getOutputStream(), error);
+                        }))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/verify-password", "/api/auth/resend-verification").authenticated()
                         .requestMatchers("/", "/hello", "/health", "/test-email", "/api/auth/**", "/h2-console/**",

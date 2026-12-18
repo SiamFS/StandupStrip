@@ -2,6 +2,7 @@ package com.siamcode.backend.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -47,6 +48,28 @@ public class GlobalExceptionHandler {
                                 LocalDateTime.now(),
                                 request.getDescription(false));
                 return new ResponseEntity<>(error, HttpStatus.UNAUTHORIZED);
+        }
+
+        @ExceptionHandler(ForbiddenException.class)
+        public ResponseEntity<ErrorResponse> handleForbiddenException(
+                        ForbiddenException ex, WebRequest request) {
+                ErrorResponse error = new ErrorResponse(
+                                ex.getMessage(),
+                                HttpStatus.FORBIDDEN.value(),
+                                LocalDateTime.now(),
+                                request.getDescription(false));
+                return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+        }
+
+        @ExceptionHandler(HttpMessageNotReadableException.class)
+        public ResponseEntity<ErrorResponse> handleHttpMessageNotReadableException(
+                        HttpMessageNotReadableException ex, WebRequest request) {
+                ErrorResponse error = new ErrorResponse(
+                                "Request body is missing or invalid",
+                                HttpStatus.BAD_REQUEST.value(),
+                                LocalDateTime.now(),
+                                request.getDescription(false));
+                return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
         }
 
         @ExceptionHandler(BadRequestException.class)

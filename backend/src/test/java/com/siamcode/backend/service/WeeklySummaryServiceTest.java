@@ -6,7 +6,7 @@ import com.siamcode.backend.entity.Team;
 import com.siamcode.backend.entity.User;
 import com.siamcode.backend.entity.WeeklySummary;
 import com.siamcode.backend.exception.BadRequestException;
-import com.siamcode.backend.exception.UnauthorizedException;
+import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.StandupRepository;
 import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.repository.UserRepository;
@@ -152,7 +152,7 @@ class WeeklySummaryServiceTest {
     @Test
     void nonOwnerIsRejectedBeforeAnyAiCall() {
         assertThatThrownBy(() -> service.generateAndSendWeeklySummary(TEAM, 1234L))
-                .isInstanceOf(UnauthorizedException.class);
+                .isInstanceOf(ForbiddenException.class);
 
         verifyNoInteractions(aiService, transactionManager, emailService);
     }
