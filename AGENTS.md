@@ -165,11 +165,12 @@ While planning:
 |---|---|---|
 | Backend compile | `backend/`: `./mvnw -q compile` | Works on JDK 21 (Docker, Render) and on newer JDKs, because Lombok is declared in `annotationProcessorPaths`. On JDK 24+ Lombok prints `sun.misc.Unsafe` warnings; they are harmless. |
 | Backend tests (targeted) | `backend/`: `./mvnw -q test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=<Classes>` | Prefer focused unit tests that need no database. |
-| Backend tests (all) | `backend/`: `./mvnw -q test` | `BackendApplicationTests.contextLoads` needs PostgreSQL on `localhost:5432`; tests do not load `.env`. On 2026-12-18 it failed with "Connection refused" (no local database). |
+| Backend tests (all) | `backend/`: `./mvnw -q test` | `BackendApplicationTests.contextLoads` needs PostgreSQL on `localhost:5432`; tests do not load `.env`. On 2026-12-18 it failed with "Connection refused" (no local database). CI runs `contextLoads` against the service container. |
 | Frontend install | `frontend/`: `npm ci` | `node_modules` was not installed on 2026-12-18. |
 | Frontend type check | `frontend/`: `npx tsc --noEmit` | Needs `npm ci`. |
 | Frontend lint | `frontend/`: `npm run lint` | Needs `npm ci`. |
 | Frontend build | `frontend/`: `npm run build` | Needs `npm ci`. |
+| CI | `.github/workflows/ci.yml` runs on PRs and pushes to `main` | Backend = `./mvnw -B -ntp verify` with a PostgreSQL 17 service container; Frontend = `npm ci`, type check, lint, build on Node 24. |
 | Run locally | Backend `./mvnw spring-boot:run` (port 8080, reads `backend/.env`); frontend `npm run dev` (port 3000) | Check `DB_STATUS` first (section 7). Emails are skipped and new users auto-verified unless both `BREVO_API_KEY` and `BREVO_FROM_EMAIL` are set. |
 
 - **Reproduce first.** Before claiming a fix, reproduce the problem where possible, then show the passing result.
@@ -254,10 +255,11 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | Plan | Status |
 |---|---|
 | `.docs/plans/2026-12-18-groq-ai-summaries.md` | Done |
-| `.docs/plans/2026-12-18-lombok-jdk27-editor-support.md` | In progress: Render JDK 21 build not yet confirmed |
+| `.docs/plans/2026-12-18-lombok-jdk27-editor-support.md` | Done |
 | `.docs/plans/2026-12-18-unslop-ui-skill.md` | Done |
 | `.docs/plans/2026-12-18-close-plans-keep-branches.md` | Done |
 | `.docs/plans/2026-12-18-security-known-issues.md` | Done |
+| `.docs/plans/2026-12-18-github-actions-ci.md` | Done |
 
 ## 12. Definition of done
 

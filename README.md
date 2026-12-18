@@ -1,5 +1,7 @@
 # StandUpStrip
 
+[![CI](https://github.com/SiamFS/StandupStrip/actions/workflows/ci.yml/badge.svg)](https://github.com/SiamFS/StandupStrip/actions/workflows/ci.yml)
+
 > *"Daily standups without the daily meeting."*
 
 **StandUpStrip** is a lightweight async standup tool that lets remote teams submit daily updates and get AI-powered summaries—replacing fragmented Slack threads and eliminating daily standup meetings.
