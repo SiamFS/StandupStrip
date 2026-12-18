@@ -100,8 +100,19 @@ public class TeamService {
             throw new ForbiddenException("Only team owner can update the team");
         }
 
-        team.setName(request.getName());
-        team.setDescription(request.getDescription());
+        // A field left out of the request (null) keeps its current value, so renaming a team
+        // doesn't erase its description. An empty description clears it.
+        if (request.getName() != null) {
+            String name = request.getName().trim();
+            if (name.isEmpty()) {
+                throw new BadRequestException("Team name is required");
+            }
+            team.setName(name);
+        }
+        if (request.getDescription() != null) {
+            String description = request.getDescription().trim();
+            team.setDescription(description.isEmpty() ? null : description);
+        }
         Team updatedTeam = teamRepository.save(team);
         return entityMapper.toTeamResponse(updatedTeam);
     }

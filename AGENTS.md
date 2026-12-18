@@ -236,7 +236,6 @@ While planning:
 ### Known issues
 Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed**: verify before relying on them, and remove each one when its fix is merged.
 
-- **Rename erases description.** The team settings page sends only `{ name }`, and `updateTeam` sets `description` to null.
 - **Server-time "today".** "Today" uses the server clock (`LocalDate.now()`, UTC on Render), while the frontend uses the browser's local date. A timezone fix was reverted in commit `3b60ff8`.
 - **Weekly email flag.** The weekly summary is marked `sentToOwner` before the async email send has succeeded.
 - **Committed log files.** `backend/build.log` and `backend/start_log.txt` are committed.
@@ -258,6 +257,7 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | `.docs/plans/2026-12-18-github-actions-ci.md` | Done |
 | `.docs/plans/2026-12-18-flyway-testcontainers.md` | Done |
 | `.docs/plans/2026-12-18-login-account-enumeration.md` | Done |
+| `.docs/plans/2026-12-18-team-rename-keeps-description.md` | Done |
 
 ## 12. Definition of done
 
