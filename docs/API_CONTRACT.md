@@ -817,6 +817,8 @@ Authorization: Bearer <token>
 
 `aiModel` follows the same rules as for daily summaries.
 
+`sentToOwner` is `true` only once Brevo has accepted the email. The request waits up to 3 seconds for that answer; if it comes later, the stored summary is updated then, so a later `GET` shows `true`. It stays `false` when email is not configured or the send failed.
+
 **Error Responses:**
 | Status | Condition |
 |--------|-----------|

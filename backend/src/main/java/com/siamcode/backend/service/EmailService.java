@@ -64,26 +64,36 @@ public class EmailService {
     }
 
     /**
-     * Send email using Brevo API (async)
+     * Send email using Brevo API (async, fire and forget)
      */
     public void sendHtmlEmail(String to, String subject, String htmlContent) {
+        sendHtmlEmailTracked(to, subject, htmlContent);
+    }
+
+    /**
+     * Send email using Brevo API (async). The future completes with true once Brevo has accepted
+     * the email, and with false if email is not configured or the send failed; it never fails.
+     */
+    public CompletableFuture<Boolean> sendHtmlEmailTracked(String to, String subject, String htmlContent) {
         if (!isConfigured()) {
             log.warn("Email service not configured. Skipping email to: {}", to);
-            return;
+            return CompletableFuture.completedFuture(false);
         }
 
         log.info("Queuing email to: {} via Brevo (async)", to);
-        CompletableFuture.runAsync(() -> doSendEmail(to, subject, htmlContent), emailExecutor)
+        return CompletableFuture.supplyAsync(() -> doSendEmail(to, subject, htmlContent), emailExecutor)
                 .exceptionally(ex -> {
                     log.error("Async email failed to {}: {}", to, ex.getMessage(), ex);
-                    return null;
+                    return false;
                 });
     }
 
     /**
      * Actually send the email via Brevo API
+     *
+     * @return true when Brevo accepted the email (2xx response)
      */
-    private void doSendEmail(String to, String subject, String htmlContent) {
+    private boolean doSendEmail(String to, String subject, String htmlContent) {
         try {
             String jsonBody = """
                     {
@@ -112,12 +122,17 @@ public class EmailService {
 
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
                 log.info("Email sent successfully to: {} via Brevo", to);
-            } else {
-                log.error("Failed to send email to {}: Status={}, Response={}", to, response.statusCode(),
-                        response.body());
+                return true;
             }
+            log.error("Failed to send email to {}: Status={}, Response={}", to, response.statusCode(),
+                    response.body());
+            return false;
         } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
             log.error("Failed to send email to {}: {}", to, e.getMessage(), e);
+            return false;
         }
     }
 

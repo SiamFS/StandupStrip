@@ -22,6 +22,7 @@ import org.springframework.transaction.TransactionStatus;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -41,6 +42,7 @@ class WeeklySummaryServiceTest {
 
     private static final long TEAM = 5L;
     private static final long OWNER = 9L;
+    private static final long SUMMARY = 42L;
 
     private final WeeklySummaryRepository weeklyRepository = mock(WeeklySummaryRepository.class);
     private final StandupRepository standupRepository = mock(StandupRepository.class);
@@ -75,7 +77,13 @@ class WeeklySummaryServiceTest {
         standup.setDate(LocalDate.now());
         when(standupRepository.findByTeamIdAndDateBetween(eq(TEAM), any(), any())).thenReturn(List.of(standup));
         when(weeklyRepository.findByTeamIdAndWeekStartDate(eq(TEAM), any())).thenReturn(Optional.empty());
-        when(weeklyRepository.save(any(WeeklySummary.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(weeklyRepository.save(any(WeeklySummary.class))).thenAnswer(invocation -> {
+            WeeklySummary summary = invocation.getArgument(0);
+            summary.setId(SUMMARY);
+            return summary;
+        });
+        when(emailService.sendHtmlEmailTracked(anyString(), anyString(), anyString()))
+                .thenReturn(CompletableFuture.completedFuture(true));
     }
 
     @Test
@@ -98,7 +106,7 @@ class WeeklySummaryServiceTest {
         service.generateAndSendWeeklySummary(TEAM, OWNER);
 
         ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
-        verify(emailService).sendHtmlEmail(eq("owner@example.com"), anyString(), html.capture());
+        verify(emailService).sendHtmlEmailTracked(eq("owner@example.com"), anyString(), html.capture());
         assertThat(html.getValue())
                 .contains("&lt;script&gt;alert(1)&lt;/script&gt;<br/>line two")
                 .doesNotContain("<script>")
@@ -118,7 +126,7 @@ class WeeklySummaryServiceTest {
         order.verify(transactionManager).getTransaction(any());
         order.verify(weeklyRepository).save(any(WeeklySummary.class));
         order.verify(transactionManager).commit(any());
-        order.verify(emailService).sendHtmlEmail(anyString(), anyString(), anyString());
+        order.verify(emailService).sendHtmlEmailTracked(anyString(), anyString(), anyString());
     }
 
     @Test
@@ -141,12 +149,51 @@ class WeeklySummaryServiceTest {
     void emailFailureStillSavesSummary() {
         when(aiService.summarizeWeekly(anyList(), any(), any())).thenReturn(new AiSummary("text", "m"));
         doThrow(new IllegalStateException("send failed"))
-                .when(emailService).sendHtmlEmail(anyString(), anyString(), anyString());
+                .when(emailService).sendHtmlEmailTracked(anyString(), anyString(), anyString());
 
         WeeklySummaryResponse response = service.generateAndSendWeeklySummary(TEAM, OWNER);
 
         assertThat(response.sentToOwner()).isFalse();
         assertThat(response.aiModel()).isEqualTo("m");
+        verify(weeklyRepository, never()).markSentToOwner(any());
+    }
+
+    @Test
+    void acceptedEmailMarksSummarySent() {
+        when(aiService.summarizeWeekly(anyList(), any(), any())).thenReturn(new AiSummary("text", "m"));
+
+        WeeklySummaryResponse response = service.generateAndSendWeeklySummary(TEAM, OWNER);
+
+        assertThat(response.sentToOwner()).isTrue();
+        verify(weeklyRepository).markSentToOwner(SUMMARY);
+    }
+
+    @Test
+    void rejectedOrSkippedEmailLeavesSummaryUnsent() {
+        when(aiService.summarizeWeekly(anyList(), any(), any())).thenReturn(new AiSummary("text", "m"));
+        when(emailService.sendHtmlEmailTracked(anyString(), anyString(), anyString()))
+                .thenReturn(CompletableFuture.completedFuture(false));
+
+        WeeklySummaryResponse response = service.generateAndSendWeeklySummary(TEAM, OWNER);
+
+        assertThat(response.sentToOwner()).isFalse();
+        verify(weeklyRepository, never()).markSentToOwner(any());
+    }
+
+    @Test
+    void slowEmailIsStillRecordedAfterTheRequestReturns() {
+        when(aiService.summarizeWeekly(anyList(), any(), any())).thenReturn(new AiSummary("text", "m"));
+        CompletableFuture<Boolean> pending = new CompletableFuture<>();
+        when(emailService.sendHtmlEmailTracked(anyString(), anyString(), anyString())).thenReturn(pending);
+
+        WeeklySummaryResponse response = service.generateAndSendWeeklySummary(TEAM, OWNER);
+
+        assertThat(response.sentToOwner()).isFalse();
+        verify(weeklyRepository, never()).markSentToOwner(any());
+
+        pending.complete(true);
+
+        verify(weeklyRepository).markSentToOwner(SUMMARY);
     }
 
     @Test

@@ -22,7 +22,10 @@ import org.springframework.web.util.HtmlUtils;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
@@ -31,6 +34,9 @@ public class WeeklySummaryService {
 
     private static final String DUPLICATE_WEEK_MESSAGE =
             "Weekly summary already exists for this week. Try again next week or view the existing summary.";
+
+    /** How long the request waits for Brevo's answer before returning; a later answer is still recorded. */
+    private static final Duration EMAIL_WAIT = Duration.ofSeconds(3);
 
     private final WeeklySummaryRepository weeklySummaryRepository;
     private final StandupRepository standupRepository;
@@ -109,16 +115,32 @@ public class WeeklySummaryService {
             return weeklySummaryRepository.save(weeklySummary);
         });
 
-        // Send email to owner, only once the summary is committed
+        // Send email to owner, only once the summary is committed. The summary is marked as sent
+        // only when Brevo has accepted the email, which can happen after this request returns.
+        Long summaryId = savedSummary.getId();
+        boolean sentNow = false;
         try {
-            sendWeeklySummaryEmail(owner, team, fullSummary, weekStart, weekEnd);
-            savedSummary.setSentToOwner(true);
-            savedSummary = weeklySummaryRepository.save(savedSummary);
-            log.info("Weekly summary email sent to {} for team {}", owner.getEmail(), team.getName());
+            sentNow = sendWeeklySummaryEmail(owner, team, fullSummary, weekStart, weekEnd)
+                    .thenApply(sent -> {
+                        if (sent) {
+                            weeklySummaryRepository.markSentToOwner(summaryId);
+                            log.info("Weekly summary email sent to {} for team {}", owner.getEmail(), team.getName());
+                        } else {
+                            log.warn("Weekly summary email for team {} was not sent", team.getName());
+                        }
+                        return sent;
+                    })
+                    .exceptionally(ex -> {
+                        log.error("Failed to record weekly summary email: {}", ex.getClass().getSimpleName());
+                        return false;
+                    })
+                    .completeOnTimeout(false, EMAIL_WAIT.toMillis(), TimeUnit.MILLISECONDS)
+                    .join();
         } catch (Exception e) {
             log.error("Failed to send weekly summary email: {}", e.getClass().getSimpleName());
         }
 
+        savedSummary.setSentToOwner(sentNow);
         return toResponse(savedSummary);
     }
 
@@ -144,7 +166,8 @@ public class WeeklySummaryService {
         return toResponse(summary);
     }
 
-    private void sendWeeklySummaryEmail(User owner, Team team, String summary, LocalDate weekStart, LocalDate weekEnd) {
+    private CompletableFuture<Boolean> sendWeeklySummaryEmail(User owner, Team team, String summary,
+            LocalDate weekStart, LocalDate weekEnd) {
         String subject = String.format("📊 Weekly Summary for %s (%s - %s)",
                 team.getName(), weekStart, weekEnd);
 
@@ -183,7 +206,7 @@ public class WeeklySummaryService {
                         weekEnd,
                         HtmlUtils.htmlEscape(summary).replace("\n", "<br/>"));
 
-        emailService.sendHtmlEmail(owner.getEmail(), subject, htmlContent);
+        return emailService.sendHtmlEmailTracked(owner.getEmail(), subject, htmlContent);
     }
 
     private WeeklySummaryResponse toResponse(WeeklySummary summary) {
