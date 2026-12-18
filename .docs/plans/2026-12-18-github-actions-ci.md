@@ -1,6 +1,6 @@
 # Plan: continuous integration with GitHub Actions
 
-**Status:** In progress (approved in chat on 2026-12-18)
+**Status:** Done (approved in chat on 2026-12-18)
 **Date:** 2026-12-18
 **Branch:** `chore/github-actions-ci`
 
@@ -217,8 +217,8 @@ and change line 90 to `plugins: [animate, typography],`.
 - [x] `mvnw` executable bit set (Claude)
 - [x] Workflow, Tailwind fix, README and AGENTS.md edits (OpenCode/DeepSeek)
 - [x] Local checks: lint 0 errors, type check, build
-- [ ] Commit (approval)
-- [ ] Push and PR (approval)
-- [ ] CI green on the PR; mergeable; GitGuardian result reported
-- [ ] Merge (approval)
-- [ ] Status `Done`, `main` pulled, branch kept
+- [x] Commit (approval)
+- [x] Push and PR (approval): PR #17
+- [x] CI green on the PR (Backend 1m3s, Frontend 55s, run https://github.com/SiamFS/StandupStrip/actions/runs/50274783310); mergeable. GitGuardian flagged the dummy `postgres` service-container password as a Generic Password (incident 17602479); the user chose to resolve it as a false positive.
+- [x] Merge (approval: "merge it")
+- [x] Status `Done`, `main` pulled, branch kept

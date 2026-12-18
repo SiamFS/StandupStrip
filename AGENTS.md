@@ -255,11 +255,11 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | Plan | Status |
 |---|---|
 | `.docs/plans/2026-12-18-groq-ai-summaries.md` | Done |
-| `.docs/plans/2026-12-18-lombok-jdk27-editor-support.md` | In progress: Render JDK 21 build not yet confirmed |
+| `.docs/plans/2026-12-18-lombok-jdk27-editor-support.md` | Done |
 | `.docs/plans/2026-12-18-unslop-ui-skill.md` | Done |
 | `.docs/plans/2026-12-18-close-plans-keep-branches.md` | Done |
 | `.docs/plans/2026-12-18-security-known-issues.md` | Done |
-| `.docs/plans/2026-12-18-github-actions-ci.md` | In progress |
+| `.docs/plans/2026-12-18-github-actions-ci.md` | Done |
 
 ## 12. Definition of done
 
