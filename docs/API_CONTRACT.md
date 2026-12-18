@@ -374,7 +374,7 @@ Authorization: Bearer <token>
 
 ### PUT /api/teams/{id}
 
-Update team details. Only owner can update.
+Update team details. Only owner can update. Both fields are optional: a field left out (or `null`) keeps its current value, so sending only `name` doesn't change the description. An empty `description` clears it. Values are trimmed.
 
 **Headers:**
 ```
@@ -384,7 +384,8 @@ Authorization: Bearer <token>
 **Request Body:**
 ```json
 {
-  "name": "Updated Team Name"
+  "name": "Updated Team Name",
+  "description": "Optional, up to 1000 characters"
 }
 ```
 
@@ -402,6 +403,7 @@ Authorization: Bearer <token>
 **Error Responses:**
 | Status | Condition |
 |--------|-----------|
+| 400 | Name is blank or not 2–255 characters, or description is over 1000 characters |
 | 403 | Not team owner |
 | 404 | Team not found |
 

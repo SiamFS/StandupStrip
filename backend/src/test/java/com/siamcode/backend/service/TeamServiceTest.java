@@ -1,5 +1,6 @@
 package com.siamcode.backend.service;
 
+import com.siamcode.backend.dto.request.UpdateTeamRequest;
 import com.siamcode.backend.dto.response.TeamResponse;
 import com.siamcode.backend.entity.InvitationStatus;
 import com.siamcode.backend.entity.Team;
@@ -152,5 +153,65 @@ class TeamServiceTest {
         assertThat(saved.getId()).isNull();
         assertThat(saved.getStatus()).isEqualTo(InvitationStatus.ACCEPTED);
         assertThat(saved.getRole()).isEqualTo("MEMBER");
+    }
+
+    private Team ownedTeam() {
+        Team team = new Team();
+        team.setId(TEAM);
+        team.setName("Core");
+        team.setDescription("Platform squad");
+        team.setOwnerUserId(MEMBER);
+        when(teamRepository.findById(TEAM)).thenReturn(Optional.of(team));
+        when(teamRepository.save(any(Team.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        return team;
+    }
+
+    @Test
+    void updateTeamRenameKeepsDescription() {
+        Team team = ownedTeam();
+
+        TeamResponse response = service.updateTeam(TEAM, new UpdateTeamRequest("  Core Platform ", null), MEMBER);
+
+        assertThat(team.getName()).isEqualTo("Core Platform");
+        assertThat(team.getDescription()).isEqualTo("Platform squad");
+        assertThat(response.getName()).isEqualTo("Core Platform");
+    }
+
+    @Test
+    void updateTeamDescriptionOnlyKeepsName() {
+        Team team = ownedTeam();
+
+        service.updateTeam(TEAM, new UpdateTeamRequest(null, "Payments squad"), MEMBER);
+
+        assertThat(team.getName()).isEqualTo("Core");
+        assertThat(team.getDescription()).isEqualTo("Payments squad");
+    }
+
+    @Test
+    void updateTeamEmptyDescriptionClearsIt() {
+        Team team = ownedTeam();
+
+        service.updateTeam(TEAM, new UpdateTeamRequest(null, "   "), MEMBER);
+
+        assertThat(team.getDescription()).isNull();
+    }
+
+    @Test
+    void updateTeamRejectsBlankName() {
+        ownedTeam();
+
+        assertThatThrownBy(() -> service.updateTeam(TEAM, new UpdateTeamRequest("   ", null), MEMBER))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Team name is required");
+        verify(teamRepository, never()).save(any());
+    }
+
+    @Test
+    void updateTeamRejectsNonOwner() {
+        ownedTeam();
+
+        assertThatThrownBy(() -> service.updateTeam(TEAM, new UpdateTeamRequest("New", null), 99L))
+                .isInstanceOf(ForbiddenException.class);
+        verify(teamRepository, never()).save(any());
     }
 }

@@ -7,6 +7,7 @@ import com.siamcode.backend.dto.response.TeamResponse;
 import com.siamcode.backend.dto.response.UserResponse;
 import com.siamcode.backend.security.SecurityHelper;
 import com.siamcode.backend.service.TeamService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,7 +53,7 @@ public class TeamController {
     @PutMapping("/{teamId}")
     public ResponseEntity<TeamResponse> updateTeam(
             @PathVariable Long teamId,
-            @RequestBody UpdateTeamRequest request) {
+            @Valid @RequestBody UpdateTeamRequest request) {
         Long currentUserId = securityHelper.getCurrentUserId();
         TeamResponse response = teamService.updateTeam(teamId, request, currentUserId);
         return ResponseEntity.ok(response);
