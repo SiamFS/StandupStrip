@@ -41,6 +41,7 @@ Configuration:
 - Locally, `StandupApplication.main` loads `backend/.env` (gitignored) from the working directory, so start the backend from `backend/`.
 - On Render there is no `.env`; the container environment is used.
 - `DB_STATUS=local|cloud` only works through `.env`, and `cloud` points at the **production** database (see section 7).
+- `APP_TIME_ZONE` (default `Asia/Dhaka`) is the zone for "today" and every stored timestamp: it is set as the JVM default at startup and used by the `Clock` bean. Use the injected `Clock` (`LocalDate.now(clock)`) in services, never the server clock.
 
 ## 2. Brief and naming
 
@@ -165,7 +166,7 @@ While planning:
 |---|---|---|
 | Backend compile | `backend/`: `./mvnw -q compile` | Works on JDK 21 (Docker, Render) and on newer JDKs, because Lombok is declared in `annotationProcessorPaths`. On JDK 24+ Lombok prints `sun.misc.Unsafe` warnings; they are harmless. |
 | Backend tests (targeted) | `backend/`: `./mvnw -q test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=<Classes>` | Prefer focused unit tests that need no database. |
-| Backend tests (all) | `backend/`: `./mvnw -q test` | Tests that need a database (`BackendApplicationTests`, `DatabaseMigrationTest`) start `postgres:17` through Testcontainers (`support/TestcontainersConfiguration`), so **Docker must be running**; tests do not load `.env` and never touch Neon. On 2026-12-19: 152 tests, 0 failures. |
+| Backend tests (all) | `backend/`: `./mvnw -q test` | Tests that need a database (`BackendApplicationTests`, `DatabaseMigrationTest`) start `postgres:17` through Testcontainers (`support/TestcontainersConfiguration`), so **Docker must be running**; tests do not load `.env` and never touch Neon. On 2026-12-20: 162 tests, 0 failures. |
 | Frontend install | `frontend/`: `npm ci` | `node_modules` was not installed on 2026-12-18. |
 | Frontend type check | `frontend/`: `npx tsc --noEmit` | Needs `npm ci`. |
 | Frontend lint | `frontend/`: `npm run lint` | Needs `npm ci`. |
@@ -236,7 +237,6 @@ While planning:
 ### Known issues
 Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed**: verify before relying on them, and remove each one when its fix is merged.
 
-- **Server-time "today".** "Today" uses the server clock (`LocalDate.now()`, UTC on Render), while the frontend uses the browser's local date. A timezone fix was reverted in commit `3b60ff8`.
 - **Committed log files.** `backend/build.log` and `backend/start_log.txt` are committed.
 - **Stale README.** It says `cd Trainee_Siam` and describes Gmail SMTP.
 
@@ -259,6 +259,7 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | `.docs/plans/2026-12-18-team-rename-keeps-description.md` | Done |
 | `.docs/plans/2026-12-18-weekly-email-sent-flag.md` | Done |
 | `.docs/plans/2026-12-19-blocker-board.md` | Done |
+| `.docs/plans/2026-12-20-server-time-today.md` | In progress |
 
 ## 12. Definition of done
 

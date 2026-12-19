@@ -1,12 +1,15 @@
 package com.siamcode.backend;
 
+import com.siamcode.backend.config.AppTimeZone;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 import java.io.File;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
+import java.util.TimeZone;
 
 /**
  * Main Spring Boot application class for StandUpStrip.
@@ -19,7 +22,18 @@ public class StandupApplication {
 
     public static void main(String[] args) {
         loadEnvironmentVariables();
+        applyTimeZone();
         SpringApplication.run(StandupApplication.class, args);
+    }
+
+    private static void applyTimeZone() {
+        String value = System.getProperty(AppTimeZone.ENV);
+        if (value == null || value.isBlank()) {
+            value = System.getenv(AppTimeZone.ENV);
+        }
+        ZoneId zone = AppTimeZone.resolve(value);
+        TimeZone.setDefault(TimeZone.getTimeZone(zone));
+        System.out.println("==> Time zone: " + zone.getId());
     }
 
     /**
@@ -50,6 +64,7 @@ public class StandupApplication {
             copyEnvToProperty("BREVO_FROM_EMAIL");
             copyEnvToProperty("BREVO_FROM_NAME");
             copyEnvToProperty("FRONTEND_URL");
+            copyEnvToProperty("APP_TIME_ZONE");
 
             System.out.println("==> Environment configured for cloud deployment\n");
             return;

@@ -2,6 +2,16 @@
 
 Significant technical decisions for StandUpStrip, newest first. Each entry records the context, the options considered, the decision and its trade-offs.
 
+## 2026-12-20: One configured time zone for "today" and timestamps
+
+**Context.** The backend took "today" from the JVM clock, which is UTC on Render, while the team works in Dhaka (UTC+6). A standup posted between midnight and 6 am was filed under the previous day and could not be edited, timestamps displayed 6 hours early, and blocker ages were off by a day. A fix on 2026-01-09 hard-coded `Asia/Dhaka` in three calls and set `hibernate.jdbc.time_zone`, which shifts stored `LocalDateTime` values when the JVM zone differs; it was reverted.
+
+**Options.** Hard-code the zone per call; let the browser send its date or zone; a per-team time zone column; store `timestamptz`/`Instant` and send offsets; one app zone from configuration.
+
+**Decision.** One app zone, `APP_TIME_ZONE` (default `Asia/Dhaka`). `StandupApplication.main` sets it as the JVM default, so every `now()` agrees, and the `Clock` bean uses it, so the services that decide "today" take an injected clock and tests can fix the instant. `hibernate.jdbc.time_zone` is not used.
+
+**Trade-offs.** Users in another zone see "today" by their browser while the server files by the app zone; that fits a small team in one place, and per-team zones can come later. Rows written before the change keep their UTC wall-clock timestamps and display up to 6 hours early; they were not rewritten, because some were written from a Dhaka machine and a blanket shift would corrupt those.
+
 ## 2026-12-19: Blockers are tracked in their own table, and AI groups them with strict structured output
 
 **Context.** Blockers were only free text in a standup, so nothing showed which ones were still open, and owners got an alert email on every edit of a standup with a blocker, with the text not HTML-escaped. The brief asks the AI for a "list of blockers grouped by theme".
