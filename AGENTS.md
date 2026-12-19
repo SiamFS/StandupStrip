@@ -237,8 +237,7 @@ While planning:
 ### Known issues
 Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed**: verify before relying on them, and remove each one when its fix is merged.
 
-- **Committed log files.** `backend/build.log` and `backend/start_log.txt` are committed.
-- **Stale README.** It says `cd Trainee_Siam` and describes Gmail SMTP.
+- None open. Add new ones here with how they were found.
 
 ### Gaps that need their own plan
 - **Frontend tests.** The frontend has no test runner; choosing one needs its own plan.
@@ -261,6 +260,7 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | `.docs/plans/2026-12-19-blocker-board.md` | Done |
 | `.docs/plans/2026-12-20-server-time-today.md` | Done |
 | `.docs/plans/2026-12-20-remove-test-email-endpoint.md` | Done |
+| `.docs/plans/2026-12-20-repo-cleanup.md` | Done |
 
 ## 12. Definition of done
 

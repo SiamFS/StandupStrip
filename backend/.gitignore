@@ -118,6 +118,7 @@ replay_pid*
 # ========================
 build-output.txt
 build.log
+start_log.txt
 *.bak
 *.tmp
 *.swp
