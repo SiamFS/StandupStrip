@@ -64,9 +64,10 @@
 
 ### Prerequisites
 
-- **Node.js** 18+ and npm
+- **Node.js** 20+ and npm (CI uses Node 24)
 - **Java** 21 (JDK)
-- **PostgreSQL** 14+
+- **PostgreSQL** 17 (other recent versions should work; the tests use 17)
+- **Docker**, only to run the backend tests (Testcontainers starts PostgreSQL)
 - **Groq API Key** (from the [Groq console](https://console.groq.com/keys)); optional, without it summaries use a template
 
 ---
@@ -74,8 +75,8 @@
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd Trainee_Siam
+git clone https://github.com/SiamFS/StandupStrip.git
+cd StandupStrip
 ```
 
 ---
@@ -88,6 +89,8 @@ Create a PostgreSQL database:
 CREATE DATABASE standupdb;
 ```
 
+You don't create any tables yourself: Flyway applies the migrations in `backend/src/main/resources/db/migration` when the backend starts.
+
 ---
 
 ### 3. Backend Setup (Spring Boot)
@@ -98,13 +101,15 @@ cd backend
 
 #### Configure Environment Variables
 
-Create a `.env` file or set environment variables:
+Copy `backend/.env.example` to `backend/.env` and fill it in. `.env` is gitignored, and the backend loads it on startup when you run it from `backend/`. The main settings:
 
 ```bash
-# Database
-DATABASE_URL=jdbc:postgresql://localhost:5432/standupdb
-DATABASE_USERNAME=your_postgres_username
-DATABASE_PASSWORD=your_postgres_password
+# Database: "local" uses the LOCAL_DATABASE_* values.
+# "cloud" uses CLOUD_DATABASE_* (the production Neon database), so keep "local" for development.
+DB_STATUS=local
+LOCAL_DATABASE_URL=jdbc:postgresql://localhost:5432/standupdb
+LOCAL_DATABASE_USERNAME=your_postgres_username
+LOCAL_DATABASE_PASSWORD=your_postgres_password
 
 # JWT
 JWT_SECRET=your_secure_jwt_secret_key_at_least_256_bits
@@ -114,9 +119,10 @@ JWT_EXPIRATION=86400000
 # See backend/.env.example for the optional AI_CHAT_* settings.
 AI_CHAT_KEY=your_groq_api_key
 
-# Email (Brevo HTTP API) - leave BREVO_API_KEY empty to disable email
+# Email (Brevo transactional email HTTP API). Leave BREVO_API_KEY empty to disable email;
+# new accounts are then verified automatically.
 BREVO_API_KEY=your_brevo_api_key
-BREVO_FROM_EMAIL=your_verified_sender@gmail.com
+BREVO_FROM_EMAIL=sender_verified_in_brevo@example.com
 BREVO_FROM_NAME=StandUpStrip
 
 # Frontend URL
@@ -128,8 +134,7 @@ FRONTEND_URL=http://localhost:3000
 #### Run the Backend
 
 ```bash
-# Run with PowerShell script (loads .env automatically)
- .\mvnw spring-boot:run
+./mvnw spring-boot:run        # Windows: .\mvnw spring-boot:run
 ```
 
 The backend will start at **http://localhost:8080**
@@ -150,11 +155,13 @@ npm install
 
 #### Configure Environment (optional)
 
-Create `.env.local` if you need to change the API URL:
+By default the browser calls `/api/*` on the Next.js app, which forwards to `BACKEND_API_URL` (default `http://localhost:8080/api`, see `frontend/next.config.ts`). To point at another backend, create `.env.local`:
 
 ```bash
-NEXT_PUBLIC_API_URL=http://localhost:8080
+BACKEND_API_URL=http://localhost:8080/api
 ```
+
+Setting `NEXT_PUBLIC_API_URL` instead makes the browser call the backend directly; the backend's `ALLOWED_ORIGINS` must then include the frontend origin.
 
 #### Run the Frontend
 
@@ -169,7 +176,7 @@ The frontend will start at **http://localhost:3000**
 ## 📁 Project Structure
 
 ```
-Trainee_Siam/
+StandupStrip/
 ├── backend/                 # Spring Boot API
 │   ├── src/main/java/      # Java source code
 │   │   └── com/siamcode/backend/
@@ -187,7 +194,6 @@ Trainee_Siam/
 └── docs/                  # Documentation
     ├── bmad/             # BMad Project Artifacts (PRD, Architecture, UX Specs)
     ├── stories/          # Implemented User Stories
-    ├── PRD.md            # Original Product Requirements
     └── er_diagram.puml   # Database ER diagram
 ```
 

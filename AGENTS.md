@@ -237,8 +237,6 @@ While planning:
 Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed**: verify before relying on them, and remove each one when its fix is merged.
 
 - **Server-time "today".** "Today" uses the server clock (`LocalDate.now()`, UTC on Render), while the frontend uses the browser's local date. A timezone fix was reverted in commit `3b60ff8`.
-- **Committed log files.** `backend/build.log` and `backend/start_log.txt` are committed.
-- **Stale README.** It says `cd Trainee_Siam` and describes Gmail SMTP.
 
 ### Gaps that need their own plan
 - **Frontend tests.** The frontend has no test runner; choosing one needs its own plan.
@@ -259,6 +257,7 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | `.docs/plans/2026-12-18-team-rename-keeps-description.md` | Done |
 | `.docs/plans/2026-12-18-weekly-email-sent-flag.md` | Done |
 | `.docs/plans/2026-12-19-blocker-board.md` | Done |
+| `.docs/plans/2026-12-20-repo-cleanup.md` | In progress |
 
 ## 12. Definition of done
 
