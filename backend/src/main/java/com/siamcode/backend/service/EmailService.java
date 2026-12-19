@@ -2,6 +2,7 @@ package com.siamcode.backend.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -264,9 +265,12 @@ public class EmailService {
     /**
      * Send blocker alert email to team owner (async)
      */
-    public void sendBlockerAlert(String ownerEmail, String userName, String teamName, String blockerText) {
+    public void sendBlockerAlert(String ownerEmail, String userName, String teamName, String blockerText, Long teamId) {
         String subject = "Blocker Alert: " + userName + " in " + teamName;
-        String dashboardUrl = frontendUrl + "/teams";
+        String boardUrl = frontendUrl + "/teams/" + teamId + "/blockers";
+        String safeUserName = HtmlUtils.htmlEscape(userName);
+        String safeTeamName = HtmlUtils.htmlEscape(teamName);
+        String safeBlockerText = HtmlUtils.htmlEscape(blockerText).replace("\n", "<br/>");
 
         String htmlContent = """
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #fee2e2; border-radius: 12px; overflow: hidden;">
@@ -280,12 +284,12 @@ public class EmailService {
                         </div>
                         <p>You can view more details on the team dashboard.</p>
                         <div style="text-align: center; margin: 20px 0;">
-                            <a href="%s" style="color: #ef4444; font-weight: bold;">Go to Dashboard</a>
+                            <a href="%s" style="color: #ef4444; font-weight: bold;">Open the blocker board</a>
                         </div>
                     </div>
                 </div>
                 """
-                .formatted(userName, teamName, blockerText, dashboardUrl);
+                .formatted(safeUserName, safeTeamName, safeBlockerText, boardUrl);
 
         sendHtmlEmail(ownerEmail, subject, htmlContent);
     }
