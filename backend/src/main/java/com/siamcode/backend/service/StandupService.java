@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -33,6 +34,7 @@ public class StandupService {
     private final EmailService emailService;
     private final EntityMapper entityMapper;
     private final BlockerService blockerService;
+    private final Clock clock;
 
     @Transactional
     public StandupResponse createStandup(Long teamId, Long userId, CreateStandupRequest request) {
@@ -41,7 +43,7 @@ public class StandupService {
             throw new ForbiddenException("You are not a member of this team");
         }
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
 
         // Check if standup already exists for today
         if (standupRepository.findByTeamIdAndUserIdAndDate(teamId, userId, today).isPresent()) {
@@ -77,7 +79,7 @@ public class StandupService {
         }
 
         // Only allow updates on the same day
-        if (!standup.getDate().equals(LocalDate.now())) {
+        if (!standup.getDate().equals(LocalDate.now(clock))) {
             throw new BadRequestException("Can only update today's standup");
         }
 
@@ -169,7 +171,7 @@ public class StandupService {
             throw new ForbiddenException("You are not a member of this team");
         }
 
-        LocalDate oneYearAgo = LocalDate.now().minusYears(1);
+        LocalDate oneYearAgo = LocalDate.now(clock).minusYears(1);
         List<Object[]> dailyCounts = standupRepository.countDailyStandupsByTeamId(teamId, oneYearAgo);
 
         return dailyCounts.stream()

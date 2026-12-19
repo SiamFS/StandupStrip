@@ -1,6 +1,6 @@
 # Repo cleanup: committed logs and stale README
 
-**Status:** In progress (items 1–3 done; item 4 waits for the user)
+**Status:** Done (merged on the user's say on 2026-12-20)
 
 ## 1. Goal
 
@@ -48,4 +48,4 @@ Section 11: remove "Committed log files" and "Stale README"; add this plan.
 - [x] 1. Remove the log files and ignore `start_log.txt`
 - [x] 2. Update the README
 - [x] 3. Update `AGENTS.md`
-- [ ] 4. Commit, push, PR, merge (on the user's say)
+- [x] 4. Commit, push, PR, merge (2026-12-20)

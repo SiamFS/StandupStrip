@@ -16,8 +16,11 @@ import com.siamcode.backend.util.EntityMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,17 +42,19 @@ class BlockerServiceTest {
     private static final long OWNER = 1L;
     private static final long REPORTER = 9L;
     private static final long OTHER = 10L;
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-19T18:30:00Z"),
+            ZoneId.of("Asia/Dhaka"));
 
     private final BlockerRepository blockerRepository = mock(BlockerRepository.class);
     private final TeamRepository teamRepository = mock(TeamRepository.class);
     private final TeamService teamService = mock(TeamService.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final BlockerService service = new BlockerService(blockerRepository, teamRepository, teamService,
-            userRepository, new EntityMapper());
+            userRepository, new EntityMapper(), CLOCK);
 
     @Test
     void opensNewBlockerWhenTextReportsABlocker() {
-        Standup standup = standup(100L, REPORTER, "  Waiting on API keys  ", LocalDate.now());
+        Standup standup = standup(100L, REPORTER, "  Waiting on API keys  ", LocalDate.now(CLOCK));
         when(blockerRepository.findByStandupId(100L)).thenReturn(Optional.empty());
         when(blockerRepository.save(any(Blocker.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -67,7 +72,7 @@ class BlockerServiceTest {
 
     @Test
     void noneOpensNothing() {
-        Standup standup = standup(100L, REPORTER, "None", LocalDate.now());
+        Standup standup = standup(100L, REPORTER, "None", LocalDate.now(CLOCK));
         when(blockerRepository.findByStandupId(100L)).thenReturn(Optional.empty());
 
         assertThat(service.syncFromStandup(standup)).isEmpty();
@@ -76,8 +81,8 @@ class BlockerServiceTest {
 
     @Test
     void openBlockerTextIsUpdatedWithoutNewBlocker() {
-        Standup standup = standup(100L, REPORTER, "Waiting on the deploy", LocalDate.now());
-        Blocker existing = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now());
+        Standup standup = standup(100L, REPORTER, "Waiting on the deploy", LocalDate.now(CLOCK));
+        Blocker existing = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         when(blockerRepository.findByStandupId(100L)).thenReturn(Optional.of(existing));
 
         Optional<Blocker> opened = service.syncFromStandup(standup);
@@ -90,8 +95,8 @@ class BlockerServiceTest {
 
     @Test
     void clearedTextDeletesOpenBlocker() {
-        Standup standup = standup(100L, REPORTER, "None", LocalDate.now());
-        Blocker existing = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now());
+        Standup standup = standup(100L, REPORTER, "None", LocalDate.now(CLOCK));
+        Blocker existing = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         when(blockerRepository.findByStandupId(100L)).thenReturn(Optional.of(existing));
 
         assertThat(service.syncFromStandup(standup)).isEmpty();
@@ -101,7 +106,7 @@ class BlockerServiceTest {
 
     @Test
     void resolvedBlockerUntouchedWhenTextIsUnchanged() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(CLOCK);
         Standup standup = standup(100L, REPORTER, "  Waiting on API keys. ", today);
         Blocker existing = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, today);
         existing.setStandupId(100L);
@@ -117,7 +122,7 @@ class BlockerServiceTest {
 
     @Test
     void resolvedBlockerUntouchedWhenTextClears() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(CLOCK);
         Standup standup = standup(100L, REPORTER, "None", today);
         Blocker existing = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, today);
         existing.setStandupId(100L);
@@ -132,7 +137,7 @@ class BlockerServiceTest {
 
     @Test
     void resolvedBlockerWithDifferentTextIsUnlinkedAndNewOneOpened() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(CLOCK);
         Standup standup = standup(100L, REPORTER, "New blocker", today);
         Blocker existing = blocker(50L, BlockerStatus.RESOLVED, "Old blocker", REPORTER, today.minusDays(2));
         existing.setStandupId(100L);
@@ -155,7 +160,7 @@ class BlockerServiceTest {
 
     @Test
     void removeForStandupDeletesOpenBlocker() {
-        Blocker existing = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now());
+        Blocker existing = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         existing.setStandupId(100L);
         when(blockerRepository.findByStandupId(100L)).thenReturn(Optional.of(existing));
 
@@ -166,7 +171,7 @@ class BlockerServiceTest {
 
     @Test
     void removeForStandupUnlinksResolvedBlocker() {
-        Blocker existing = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, LocalDate.now());
+        Blocker existing = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         existing.setStandupId(100L);
         when(blockerRepository.findByStandupId(100L)).thenReturn(Optional.of(existing));
 
@@ -179,7 +184,7 @@ class BlockerServiceTest {
 
     @Test
     void resolveByReporterMarksResolvedWithTrimmedNote() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(CLOCK);
         Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, today.minusDays(2));
         when(blockerRepository.findById(50L)).thenReturn(Optional.of(blocker));
         teamWithOwner(OWNER);
@@ -203,7 +208,7 @@ class BlockerServiceTest {
 
     @Test
     void resolveWithBlankNoteStoresNullNote() {
-        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now());
+        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         when(blockerRepository.findById(50L)).thenReturn(Optional.of(blocker));
         teamWithOwner(OWNER);
         member(REPORTER);
@@ -216,7 +221,7 @@ class BlockerServiceTest {
 
     @Test
     void resolveByOwnerMarksResolved() {
-        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now());
+        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         when(blockerRepository.findById(50L)).thenReturn(Optional.of(blocker));
         teamWithOwner(OWNER);
         member(OWNER);
@@ -232,7 +237,7 @@ class BlockerServiceTest {
 
     @Test
     void resolveByAnotherMemberIsForbidden() {
-        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now());
+        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         when(blockerRepository.findById(50L)).thenReturn(Optional.of(blocker));
         teamWithOwner(OWNER);
         member(OTHER);
@@ -246,7 +251,7 @@ class BlockerServiceTest {
 
     @Test
     void resolveByNonMemberIsForbidden() {
-        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now());
+        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         when(blockerRepository.findById(50L)).thenReturn(Optional.of(blocker));
         teamWithOwner(OWNER);
         when(teamService.isTeamMember(OTHER, TEAM)).thenReturn(false);
@@ -260,7 +265,7 @@ class BlockerServiceTest {
 
     @Test
     void resolveOnDeletedTeamIsNotFound() {
-        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now());
+        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         when(blockerRepository.findById(50L)).thenReturn(Optional.of(blocker));
         Team team = teamWithOwner(OWNER);
         team.setDeleted(true);
@@ -283,7 +288,7 @@ class BlockerServiceTest {
 
     @Test
     void resolveAlreadyResolvedBlockerIsBadRequest() {
-        Blocker blocker = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, LocalDate.now());
+        Blocker blocker = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         when(blockerRepository.findById(50L)).thenReturn(Optional.of(blocker));
         teamWithOwner(OWNER);
         member(REPORTER);
@@ -297,8 +302,8 @@ class BlockerServiceTest {
 
     @Test
     void reopenClearsResolutionFields() {
-        Blocker blocker = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, LocalDate.now());
-        blocker.setResolvedAt(LocalDateTime.now().minusHours(2));
+        Blocker blocker = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
+        blocker.setResolvedAt(LocalDateTime.now(CLOCK).minusHours(2));
         blocker.setResolvedByUserId(OWNER);
         blocker.setResolutionNote("Fixed");
         when(blockerRepository.findById(50L)).thenReturn(Optional.of(blocker));
@@ -322,7 +327,7 @@ class BlockerServiceTest {
 
     @Test
     void reopenOpenBlockerIsBadRequest() {
-        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now());
+        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK));
         when(blockerRepository.findById(50L)).thenReturn(Optional.of(blocker));
         teamWithOwner(OWNER);
         member(REPORTER);
@@ -332,6 +337,22 @@ class BlockerServiceTest {
                 .hasMessage("Blocker is already open");
 
         verify(blockerRepository, never()).save(any());
+    }
+
+    @Test
+    void ageUsesAppZoneDate() {
+        teamWithOwner(OWNER);
+        member(OTHER);
+        Blocker blocker = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", REPORTER,
+                LocalDate.of(2026, 12, 18));
+        when(blockerRepository.findByTeamIdAndStatusOrderByReportedOnAscIdAsc(TEAM, BlockerStatus.OPEN))
+                .thenReturn(List.of(blocker));
+        when(userRepository.findAllById(any())).thenReturn(List.of(user(REPORTER, "Sam")));
+
+        List<BlockerResponse> responses = service.getTeamBlockers(TEAM, null, OTHER);
+
+        assertThat(responses).hasSize(1);
+        assertThat(responses.get(0).ageDays()).isEqualTo(2);
     }
 
     @Test
@@ -348,7 +369,7 @@ class BlockerServiceTest {
 
     @Test
     void listOpenCallsFindAllByIdOnceAndMapsNames() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(CLOCK);
         teamWithOwner(OWNER);
         member(OTHER);
         Blocker recent = blocker(50L, BlockerStatus.OPEN, "Waiting on API keys", 11L, today.plusDays(1));
@@ -375,8 +396,8 @@ class BlockerServiceTest {
     void listResolvedUsesLastThirtyDays() {
         teamWithOwner(OWNER);
         member(OTHER);
-        LocalDateTime resolvedAt = LocalDateTime.now().minusDays(1);
-        Blocker blocker = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, LocalDate.now().minusDays(4));
+        LocalDateTime resolvedAt = LocalDateTime.now(CLOCK).minusDays(1);
+        Blocker blocker = blocker(50L, BlockerStatus.RESOLVED, "Waiting on API keys", REPORTER, LocalDate.now(CLOCK).minusDays(4));
         blocker.setResolvedAt(resolvedAt);
         blocker.setResolvedByUserId(OWNER);
         stubResolvedList(blocker);
@@ -389,8 +410,8 @@ class BlockerServiceTest {
         ArgumentCaptor<LocalDateTime> cutoffCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
         verify(blockerRepository).findTop100ByTeamIdAndStatusAndResolvedAtAfterOrderByResolvedAtDesc(
                 eq(TEAM), eq(BlockerStatus.RESOLVED), cutoffCaptor.capture());
-        assertThat(cutoffCaptor.getValue()).isAfter(LocalDateTime.now().minusDays(30).minusSeconds(5))
-                .isBefore(LocalDateTime.now().minusDays(30).plusSeconds(5));
+        assertThat(cutoffCaptor.getValue()).isAfter(LocalDateTime.now(CLOCK).minusDays(30).minusSeconds(5))
+                .isBefore(LocalDateTime.now(CLOCK).minusDays(30).plusSeconds(5));
     }
 
     private void stubResolvedList(Blocker blocker) {

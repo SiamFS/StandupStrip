@@ -77,7 +77,7 @@ public class SecurityConfig {
                         }))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/verify-password", "/api/auth/resend-verification").authenticated()
-                        .requestMatchers("/", "/hello", "/health", "/test-email", "/api/auth/**", "/h2-console/**",
+                        .requestMatchers("/", "/hello", "/health", "/api/auth/**", "/h2-console/**",
                                 "/error",
                                 "/api/teams/join/*/preview")
                         .permitAll()
