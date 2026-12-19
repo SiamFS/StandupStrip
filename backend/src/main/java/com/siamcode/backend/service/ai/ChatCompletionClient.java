@@ -34,6 +34,11 @@ public class ChatCompletionClient {
     }
 
     public String complete(String model, String systemPrompt, String userPrompt) {
+        return complete(model, systemPrompt, userPrompt, null);
+    }
+
+    public String complete(String model, String systemPrompt, String userPrompt,
+            Map<String, Object> responseFormat) {
         List<Map<String, String>> messages = new ArrayList<>(2);
         if (systemPrompt != null && !systemPrompt.isBlank()) {
             messages.add(Map.of("role", "system", "content", systemPrompt));
@@ -47,6 +52,9 @@ public class ChatCompletionClient {
         body.put("max_completion_tokens", MAX_COMPLETION_TOKENS);
         if (!config.getReasoningEffort().isEmpty()) {
             body.put("reasoning_effort", config.getReasoningEffort());
+        }
+        if (responseFormat != null) {
+            body.put("response_format", responseFormat);
         }
 
         ChatResponse response = restClient.post()

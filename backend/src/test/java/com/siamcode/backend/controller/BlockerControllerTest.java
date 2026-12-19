@@ -1,10 +1,13 @@
 package com.siamcode.backend.controller;
 
 import com.siamcode.backend.dto.response.BlockerResponse;
+import com.siamcode.backend.dto.response.BlockerThemeResponse;
+import com.siamcode.backend.dto.response.BlockerThemesResponse;
 import com.siamcode.backend.exception.BadRequestException;
 import com.siamcode.backend.exception.GlobalExceptionHandler;
 import com.siamcode.backend.security.SecurityHelper;
 import com.siamcode.backend.service.BlockerService;
+import com.siamcode.backend.service.BlockerThemeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -12,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.Mockito.mock;
@@ -27,13 +31,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BlockerControllerTest {
 
     private final BlockerService blockerService = mock(BlockerService.class);
+    private final BlockerThemeService blockerThemeService = mock(BlockerThemeService.class);
     private final SecurityHelper securityHelper = mock(SecurityHelper.class);
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new BlockerController(blockerService, securityHelper))
+                        new BlockerController(blockerService, blockerThemeService, securityHelper))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -97,6 +102,53 @@ class BlockerControllerTest {
                 .andExpect(jsonPath("$.status").value("OPEN"));
 
         verify(blockerService).reopen(50L, 7L);
+    }
+
+    @Test
+    void getThemesReturnsThemeJsonFields() throws Exception {
+        when(securityHelper.getCurrentUserId()).thenReturn(7L);
+        when(blockerThemeService.getThemes(5L, 7L)).thenReturn(themesResponse());
+
+        mockMvc.perform(get("/api/blockers/teams/5/themes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.openCount").value(2))
+                .andExpect(jsonPath("$.groupedCount").value(2))
+                .andExpect(jsonPath("$.omittedCount").value(0))
+                .andExpect(jsonPath("$.stale").value(false))
+                .andExpect(jsonPath("$.aiAvailable").value(true))
+                .andExpect(jsonPath("$.aiModel").value("primary"))
+                .andExpect(jsonPath("$.generatedAt").exists())
+                .andExpect(jsonPath("$.themes[0].title").value("CI pipeline"))
+                .andExpect(jsonPath("$.themes[0].summary").value("Fix the pipeline."))
+                .andExpect(jsonPath("$.themes[0].blockerIds[0]").value(10));
+
+        verify(blockerThemeService).getThemes(5L, 7L);
+    }
+
+    @Test
+    void refreshThemesCallsServiceAndReturnsThemes() throws Exception {
+        when(securityHelper.getCurrentUserId()).thenReturn(7L);
+        when(blockerThemeService.refreshThemes(5L, 7L)).thenReturn(themesResponse());
+
+        mockMvc.perform(post("/api/blockers/teams/5/themes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.themes[0].title").value("CI pipeline"))
+                .andExpect(jsonPath("$.openCount").value(2));
+
+        verify(blockerThemeService).refreshThemes(5L, 7L);
+    }
+
+    private BlockerThemesResponse themesResponse() {
+        return new BlockerThemesResponse(
+                List.of(new BlockerThemeResponse("CI pipeline", "Fix the pipeline.", List.of(10L, 11L))),
+                2,
+                2,
+                0,
+                false,
+                true,
+                "primary",
+                LocalDateTime.of(2026, 12, 19, 10, 0),
+                null);
     }
 
     private BlockerResponse response() {
