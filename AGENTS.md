@@ -165,7 +165,7 @@ While planning:
 |---|---|---|
 | Backend compile | `backend/`: `./mvnw -q compile` | Works on JDK 21 (Docker, Render) and on newer JDKs, because Lombok is declared in `annotationProcessorPaths`. On JDK 24+ Lombok prints `sun.misc.Unsafe` warnings; they are harmless. |
 | Backend tests (targeted) | `backend/`: `./mvnw -q test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=<Classes>` | Prefer focused unit tests that need no database. |
-| Backend tests (all) | `backend/`: `./mvnw -q test` | Tests that need a database (`BackendApplicationTests`, `DatabaseMigrationTest`) start `postgres:17` through Testcontainers (`support/TestcontainersConfiguration`), so **Docker must be running**; tests do not load `.env` and never touch Neon. On 2026-12-19: 152 tests, 0 failures. |
+| Backend tests (all) | `backend/`: `./mvnw -q test` | Tests that need a database (`BackendApplicationTests`, `DatabaseMigrationTest`) start `postgres:17` through Testcontainers (`support/TestcontainersConfiguration`), so **Docker must be running**; tests do not load `.env` and never touch Neon. On 2026-12-20: 154 tests, 0 failures. |
 | Frontend install | `frontend/`: `npm ci` | `node_modules` was not installed on 2026-12-18. |
 | Frontend type check | `frontend/`: `npx tsc --noEmit` | Needs `npm ci`. |
 | Frontend lint | `frontend/`: `npm run lint` | Needs `npm ci`. |
@@ -259,6 +259,7 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | `.docs/plans/2026-12-18-team-rename-keeps-description.md` | Done |
 | `.docs/plans/2026-12-18-weekly-email-sent-flag.md` | Done |
 | `.docs/plans/2026-12-19-blocker-board.md` | Done |
+| `.docs/plans/2026-12-20-remove-test-email-endpoint.md` | In progress |
 
 ## 12. Definition of done
 
