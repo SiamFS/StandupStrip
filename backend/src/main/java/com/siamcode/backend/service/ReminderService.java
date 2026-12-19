@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -27,18 +28,20 @@ public class ReminderService {
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
     private final StandupRepository standupRepository;
+    private final Clock clock;
 
     @Value("${frontend.url:http://localhost:3000}")
     private String frontendUrl;
 
     public ReminderService(EmailService emailService, TeamService teamService,
             TeamRepository teamRepository, UserRepository userRepository,
-            StandupRepository standupRepository) {
+            StandupRepository standupRepository, Clock clock) {
         this.emailService = emailService;
         this.teamService = teamService;
         this.teamRepository = teamRepository;
         this.userRepository = userRepository;
         this.standupRepository = standupRepository;
+        this.clock = clock;
     }
 
     /**
@@ -59,7 +62,7 @@ public class ReminderService {
         }
 
         // Check if user already submitted standup today
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         if (standupRepository.findByTeamIdAndUserIdAndDate(teamId, targetUserId, today).isPresent()) {
             throw new BadRequestException("User has already submitted their standup today");
         }
@@ -89,7 +92,7 @@ public class ReminderService {
         List<User> members = teamService.getTeamMemberEntities(teamId);
 
         // Get today's date
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
 
         // Find members who haven't submitted standup today
         List<User> pendingMembers = members.stream()

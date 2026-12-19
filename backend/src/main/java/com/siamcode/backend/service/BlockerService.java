@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -39,6 +40,7 @@ public class BlockerService {
     private final TeamService teamService;
     private final UserRepository userRepository;
     private final EntityMapper entityMapper;
+    private final Clock clock;
 
     /**
      * Keeps the standup's blocker in step with its blocker text. Returns the blocker that was newly
@@ -108,7 +110,7 @@ public class BlockerService {
         List<Blocker> blockers = parsedStatus == BlockerStatus.OPEN
                 ? blockerRepository.findByTeamIdAndStatusOrderByReportedOnAscIdAsc(teamId, BlockerStatus.OPEN)
                 : blockerRepository.findTop100ByTeamIdAndStatusAndResolvedAtAfterOrderByResolvedAtDesc(teamId,
-                        BlockerStatus.RESOLVED, LocalDateTime.now().minusDays(30));
+                        BlockerStatus.RESOLVED, LocalDateTime.now(clock).minusDays(30));
         return toResponses(blockers);
     }
 
@@ -124,7 +126,7 @@ public class BlockerService {
 
         String trimmed = note == null ? null : note.trim();
         blocker.setStatus(BlockerStatus.RESOLVED);
-        blocker.setResolvedAt(LocalDateTime.now().truncatedTo(ChronoUnit.MICROS));
+        blocker.setResolvedAt(LocalDateTime.now(clock).truncatedTo(ChronoUnit.MICROS));
         blocker.setResolvedByUserId(currentUserId);
         blocker.setResolutionNote(trimmed == null || trimmed.isEmpty() ? null : trimmed);
         blockerRepository.save(blocker);
@@ -193,7 +195,7 @@ public class BlockerService {
         }
         Map<Long, String> names = userRepository.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::getId, User::getName, (existing, replacement) -> existing));
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         return blockers.stream()
                 .map(blocker -> entityMapper.toBlockerResponse(
                         blocker,

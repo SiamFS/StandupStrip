@@ -1,6 +1,6 @@
 # Remove the public /test-email endpoint
 
-**Status:** In progress (found while planning the demo login on 2026-12-20; the user has asked for work to go ahead without approval questions)
+**Status:** Done (merged on the user's say on 2026-12-20)
 
 ## 1. Goal
 
@@ -39,4 +39,4 @@ Add this plan to section 11 and update the test count.
 - [x] 1. Remove the endpoint and its `permitAll` entry
 - [x] 2. Add `PublicEndpointSecurityTest` and see it fail on the old code
 - [x] 3. Full backend suite: 154 tests, 0 failures (2026-12-20)
-- [ ] 4. Commit, push, PR, merge (on the user's say)
+- [x] 4. Commit, push, PR, merge (2026-12-20)

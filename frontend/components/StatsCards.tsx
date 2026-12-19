@@ -10,6 +10,7 @@ import {
     AlertTriangle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getLocalDateFormat } from "@/lib/date";
 
 interface StatsCardsProps {
     totalMembers: number;
@@ -30,7 +31,7 @@ export function StatsCards({
         ? Math.round((submittedCount / totalMembers) * 100)
         : 0;
 
-    const isToday = date === new Date().toISOString().split('T')[0];
+    const isToday = date === getLocalDateFormat();
 
     const stats = [
         {

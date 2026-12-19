@@ -19,6 +19,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.util.HtmlUtils;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -46,10 +47,12 @@ public class WeeklySummaryService {
     private final AIService aiService;
     private final EmailService emailService;
     private final TransactionTemplate transactionTemplate;
+    private final Clock clock;
 
     public WeeklySummaryService(WeeklySummaryRepository weeklySummaryRepository, StandupRepository standupRepository,
             TeamRepository teamRepository, UserRepository userRepository, TeamService teamService,
-            AIService aiService, EmailService emailService, PlatformTransactionManager transactionManager) {
+            AIService aiService, EmailService emailService, PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.weeklySummaryRepository = weeklySummaryRepository;
         this.standupRepository = standupRepository;
         this.teamRepository = teamRepository;
@@ -58,6 +61,7 @@ public class WeeklySummaryService {
         this.aiService = aiService;
         this.emailService = emailService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.clock = clock;
     }
 
     /**
@@ -75,7 +79,7 @@ public class WeeklySummaryService {
         }
 
         // Calculate week range (last 7 days including today)
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         LocalDate weekStart = today.minusDays(6);
         LocalDate weekEnd = today;
 
