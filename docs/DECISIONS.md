@@ -2,6 +2,16 @@
 
 Significant technical decisions for StandUpStrip, newest first. Each entry records the context, the options considered, the decision and its trade-offs.
 
+## 2026-12-19: Blockers are tracked in their own table, and AI groups them with strict structured output
+
+**Context.** Blockers were only free text in a standup, so nothing showed which ones were still open, and owners got an alert email on every edit of a standup with a blocker, with the text not HTML-escaped. The brief asks the AI for a "list of blockers grouped by theme".
+
+**Options.** Parse `blockers_text` on every request; a JSON column on `standups`; a `blockers` table. For grouping: Markdown parsed with regex; `json_object` mode; `json_schema` with `strict: true`. For when to group: on every submit, nightly, or on demand.
+
+**Decision.** A `blockers` table, one row per standup with a real blocker (`standup_id` unique, `ON DELETE SET NULL`), OPEN until the reporter or the owner resolves it. A repeated problem stays separate rows; AI themes group them. Grouping runs on demand with Groq `json_schema` strict mode (supported by both configured models), the server validates the labels it gets back, and the result is cached per team in `blocker_theme_reports`, reused while the open set is unchanged, with at most one AI call per minute per team. V3 backfills blockers from existing standups: the last 7 days open, older ones resolved. The alert email is sent once per new blocker, escaped, and never to an owner about their own blocker.
+
+**Trade-offs.** No fuzzy merging of repeated blockers, so the open list can hold near-duplicates until the member resolves them (the standup form lists them for one-click resolving). On-demand grouping uses no quota unless someone looks, and the cache survives Render restarts, at the cost of a small table. Nightly jobs were rejected because the Render free tier sleeps. Without AI the board stays a plain list rather than falling back to a keyword grouping that could mislead.
+
 ## 2026-12-18: Flyway owns the schema; database tests run on Testcontainers PostgreSQL
 
 **Context.** Hibernate `ddl-auto=update` built the schema, so schema changes were unversioned and unreviewed, `update` never adds constraints to existing tables or fixes column types, and the missing unique keys let duplicate memberships, standups and summaries be stored. The only database test needed a hand-started PostgreSQL on `localhost:5432`, and CI supplied one as a service container.

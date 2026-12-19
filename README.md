@@ -16,6 +16,7 @@
 - **Team Management** — Create teams, invite members via code, manage settings
 - **Daily Standups** — Submit Yesterday/Today/Blockers updates
 - **AI Summaries** — One-click daily & weekly AI-generated summaries (Groq: gpt-oss-120b, with gpt-oss-20b and a template as fallbacks)
+- **Blocker Board** — Blockers from standups stay open until resolved, with their age; AI groups the open ones by theme (Groq structured output)
 - **Participation Heatmap** — GitHub-style activity visualization
 - **Secure Team Deletion** — Password verification for destructive actions
 
