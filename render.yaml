@@ -57,6 +57,10 @@ services:
       - key: ALLOWED_ORIGINS
         sync: false
       
+      # Time zone for "today" and stored timestamps (IANA id; Asia/Dhaka if unset)
+      - key: APP_TIME_ZONE
+        value: Asia/Dhaka
+
       # Frontend URL (for email verification links)
       - key: FRONTEND_URL
         sync: false  # Set to your deployed frontend URL

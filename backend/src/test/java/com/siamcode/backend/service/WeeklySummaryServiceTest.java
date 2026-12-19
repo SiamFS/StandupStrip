@@ -19,7 +19,10 @@ import org.mockito.InOrder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -43,6 +46,8 @@ class WeeklySummaryServiceTest {
     private static final long TEAM = 5L;
     private static final long OWNER = 9L;
     private static final long SUMMARY = 42L;
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-19T18:30:00Z"),
+            ZoneId.of("Asia/Dhaka"));
 
     private final WeeklySummaryRepository weeklyRepository = mock(WeeklySummaryRepository.class);
     private final StandupRepository standupRepository = mock(StandupRepository.class);
@@ -57,7 +62,7 @@ class WeeklySummaryServiceTest {
     @BeforeEach
     void setUp() {
         service = new WeeklySummaryService(weeklyRepository, standupRepository, teamRepository, userRepository,
-                teamService, aiService, emailService, transactionManager);
+                teamService, aiService, emailService, transactionManager, CLOCK);
         when(transactionManager.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
 
         Team team = new Team();
@@ -74,7 +79,7 @@ class WeeklySummaryServiceTest {
 
         Standup standup = new Standup();
         standup.setUserId(OWNER);
-        standup.setDate(LocalDate.now());
+        standup.setDate(LocalDate.now(CLOCK));
         when(standupRepository.findByTeamIdAndDateBetween(eq(TEAM), any(), any())).thenReturn(List.of(standup));
         when(weeklyRepository.findByTeamIdAndWeekStartDate(eq(TEAM), any())).thenReturn(Optional.empty());
         when(weeklyRepository.save(any(WeeklySummary.class))).thenAnswer(invocation -> {
@@ -96,6 +101,16 @@ class WeeklySummaryServiceTest {
         assertThat(response.aiModel()).isEqualTo("openai/gpt-oss-20b");
         assertThat(response.summaryText()).startsWith("## 📅 Weekly Summary: ").endsWith("Weekly AI text");
         assertThat(response.sentToOwner()).isTrue();
+    }
+
+    @Test
+    void weekRangeEndsOnAppZoneToday() {
+        when(aiService.summarizeWeekly(anyList(), any(), any())).thenReturn(new AiSummary("text", "m"));
+
+        WeeklySummaryResponse response = service.generateAndSendWeeklySummary(TEAM, OWNER);
+
+        assertThat(response.weekStartDate()).isEqualTo(LocalDate.of(2026, 12, 14));
+        assertThat(response.weekEndDate()).isEqualTo(LocalDate.of(2026, 12, 20));
     }
 
     @Test

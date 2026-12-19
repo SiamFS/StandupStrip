@@ -121,6 +121,9 @@ BREVO_FROM_NAME=StandUpStrip
 
 # Frontend URL
 FRONTEND_URL=http://localhost:3000
+
+# Time zone for "today" and timestamps (default Asia/Dhaka)
+APP_TIME_ZONE=Asia/Dhaka
 ```
 
 > **AI limits.** On Groq's free tier, each model allows about 10 requests per minute and 100 per day (check your own limits at https://console.groq.com/settings/limits). StandUpStrip tries `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`, then a built-in template, so generating a summary never fails because of the AI provider. Each summary shows which model wrote it.
