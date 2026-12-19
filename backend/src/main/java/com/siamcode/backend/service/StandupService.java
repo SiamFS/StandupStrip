@@ -2,6 +2,7 @@ package com.siamcode.backend.service;
 
 import com.siamcode.backend.dto.request.CreateStandupRequest;
 import com.siamcode.backend.dto.response.StandupResponse;
+import com.siamcode.backend.entity.Blocker;
 import com.siamcode.backend.entity.Standup;
 import com.siamcode.backend.entity.Team;
 import com.siamcode.backend.entity.User;
@@ -13,6 +14,7 @@ import com.siamcode.backend.repository.StandupRepository;
 import com.siamcode.backend.repository.UserRepository;
 import com.siamcode.backend.util.EntityMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class StandupService {
 
     private final StandupRepository standupRepository;
@@ -29,6 +32,7 @@ public class StandupService {
     private final TeamRepository teamRepository;
     private final EmailService emailService;
     private final EntityMapper entityMapper;
+    private final BlockerService blockerService;
 
     @Transactional
     public StandupResponse createStandup(Long teamId, Long userId, CreateStandupRequest request) {
@@ -55,21 +59,9 @@ public class StandupService {
         Standup savedStandup = standupRepository.save(standup);
         String userName = getUserName(userId);
 
-        // Check for blockers and send email alert
-        if (request.getBlockersText() != null && !request.getBlockersText().trim().isEmpty()) {
-            try {
-                Team team = teamRepository.findById(teamId).orElse(null);
-                if (team != null) {
-                    User owner = userRepository.findById(team.getOwnerUserId()).orElse(null);
-                    if (owner != null) {
-                        emailService.sendBlockerAlert(owner.getEmail(), userName, team.getName(),
-                                request.getBlockersText());
-                    }
-                }
-            } catch (Exception e) {
-                System.err.println("Failed to send blocker alert: " + e.getMessage());
-            }
-        }
+        blockerService.syncFromStandup(savedStandup)
+                .ifPresent(blocker -> sendBlockerAlert(savedStandup.getTeamId(), savedStandup.getUserId(), userName,
+                        blocker));
 
         return entityMapper.toStandupResponse(savedStandup, userName);
     }
@@ -96,21 +88,9 @@ public class StandupService {
         Standup updatedStandup = standupRepository.save(standup);
         String userName = getUserName(currentUserId);
 
-        // Check for blockers and send email alert
-        if (request.getBlockersText() != null && !request.getBlockersText().trim().isEmpty()) {
-            try {
-                Team team = teamRepository.findById(standup.getTeamId()).orElse(null);
-                if (team != null) {
-                    User owner = userRepository.findById(team.getOwnerUserId()).orElse(null);
-                    if (owner != null) {
-                        emailService.sendBlockerAlert(owner.getEmail(), userName, team.getName(),
-                                request.getBlockersText());
-                    }
-                }
-            } catch (Exception e) {
-                System.err.println("Failed to send blocker alert: " + e.getMessage());
-            }
-        }
+        blockerService.syncFromStandup(updatedStandup)
+                .ifPresent(blocker -> sendBlockerAlert(updatedStandup.getTeamId(), updatedStandup.getUserId(),
+                        userName, blocker));
 
         return entityMapper.toStandupResponse(updatedStandup, userName);
     }
@@ -158,7 +138,24 @@ public class StandupService {
             throw new ForbiddenException("You can only delete your own standups");
         }
 
+        blockerService.removeForStandup(standup.getId());
         standupRepository.delete(standup);
+    }
+
+    private void sendBlockerAlert(Long teamId, Long reporterId, String reporterName, Blocker blocker) {
+        try {
+            Team team = teamRepository.findById(teamId).orElse(null);
+            if (team == null || reporterId.equals(team.getOwnerUserId())) {
+                return;
+            }
+            User owner = userRepository.findById(team.getOwnerUserId()).orElse(null);
+            if (owner == null) {
+                return;
+            }
+            emailService.sendBlockerAlert(owner.getEmail(), reporterName, team.getName(), blocker.getText(), teamId);
+        } catch (Exception e) {
+            log.warn("Failed to send blocker alert for team {}: {}", teamId, e.getClass().getSimpleName());
+        }
     }
 
     public List<Standup> getStandupsForSummary(Long teamId, LocalDate date) {

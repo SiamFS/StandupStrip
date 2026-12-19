@@ -116,6 +116,30 @@ class ChatCompletionClientTest {
     }
 
     @Test
+    void sendsResponseFormatWhenGiven() {
+        server.respond(200, OK_BODY);
+
+        client("low", 5).complete("openai/gpt-oss-120b", "system rules", "user text",
+                BlockerPrompts.responseFormat());
+
+        JsonNode body = json.readTree(server.lastRequest().body());
+        JsonNode format = body.get("response_format");
+        assertThat(format.get("type").asString()).isEqualTo("json_schema");
+        assertThat(format.get("json_schema").get("name").asString()).isEqualTo("blocker_themes");
+        assertThat(format.get("json_schema").get("strict").asBoolean()).isTrue();
+        assertThat(format.get("json_schema").get("schema").get("type").asString()).isEqualTo("object");
+    }
+
+    @Test
+    void omitsResponseFormatForPlainCompletion() {
+        server.respond(200, OK_BODY);
+
+        client("low", 5).complete("m", "s", "u");
+
+        assertThat(json.readTree(server.lastRequest().body()).has("response_format")).isFalse();
+    }
+
+    @Test
     void timesOutAfterReadTimeout() {
         server.respond(200, OK_BODY).delay(2500);
 

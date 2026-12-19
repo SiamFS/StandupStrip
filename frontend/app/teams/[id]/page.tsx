@@ -33,6 +33,7 @@ import { formatAiModel, isTemplateModel } from "@/lib/ai";
 import { cn } from "@/lib/utils";
 import { StatsCards } from "@/components/StatsCards";
 import ParticipationHeatmap from "@/components/ParticipationHeatmap";
+import { BlockersCard } from "@/components/BlockersCard";
 import { getLocalDateFormat } from "@/lib/date";
 
 export default function TeamDetailsPage() {
@@ -69,6 +70,7 @@ export default function TeamDetailsPage() {
     const [isSummaryOpen, setIsSummaryOpen] = useState(false);
 
     const [editingStandup, setEditingStandup] = useState<StandupResponse | null>(null);
+    const [blockersRefreshKey, setBlockersRefreshKey] = useState(0);
 
     // Reminder state
     const [sendingReminders, setSendingReminders] = useState<Set<number>>(new Set());
@@ -219,6 +221,7 @@ export default function TeamDetailsPage() {
             await ApiClient.delete(ENDPOINTS.STANDUPS.DELETE(standupId));
             toast.success("Standup deleted successfully");
             fetchStandups();
+            setBlockersRefreshKey(k => k + 1);
         } catch (e) {
             toast.error("Failed to delete standup");
         }
@@ -342,8 +345,9 @@ export default function TeamDetailsPage() {
                 />
 
                 <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                    <div className="col-span-1 flex flex-col gap-4 sm:gap-6">
                     {/* Members Card */}
-                    <Card className="col-span-1 h-fit hover:shadow-lg transition-shadow">
+                    <Card className="h-fit hover:shadow-lg transition-shadow">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 px-4 sm:px-6">
                             <CardTitle className="text-lg font-medium">Team Members</CardTitle>
                             <Users className="h-4 w-4 text-muted-foreground" />
@@ -399,6 +403,9 @@ export default function TeamDetailsPage() {
                             </CardFooter>
                         )}
                     </Card>
+
+                    <BlockersCard teamId={teamId} refreshKey={blockersRefreshKey} />
+                    </div>
 
                     {/* Standups Overview */}
                     <Card className="col-span-1 md:col-span-2 hover:shadow-lg transition-shadow">
@@ -529,15 +536,16 @@ export default function TeamDetailsPage() {
             <CreateStandupModal
                 isOpen={isCreateStandupOpen}
                 onClose={() => setIsCreateStandupOpen(false)}
-                onSuccess={() => { fetchStandups(); fetchSummary(); }}
+                onSuccess={() => { fetchStandups(); fetchSummary(); setBlockersRefreshKey(k => k + 1); }}
                 teamId={teamId}
+                currentUserId={user?.id}
             />
 
             {editingStandup && (
                 <EditStandupModal
                     isOpen={!!editingStandup}
                     onClose={() => setEditingStandup(null)}
-                    onSuccess={() => { fetchStandups(); fetchSummary(); }}
+                    onSuccess={() => { fetchStandups(); fetchSummary(); setBlockersRefreshKey(k => k + 1); }}
                     standup={editingStandup}
                 />
             )}

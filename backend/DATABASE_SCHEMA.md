@@ -122,6 +122,29 @@
 
 ---
 
+### 6. Blockers Table
+
+One row per standup that reports a real blocker (created and kept in step by `BlockerService`; migration `V3__blocker_board.sql`).
+
+| Column | Type | Notes |
+|---|---|---|
+| id | bigint identity | Primary key |
+| team_id | bigint | Team |
+| standup_id | bigint, nullable | Unique; FK to `standups(id)` `ON DELETE SET NULL`, so a resolved blocker outlives its standup |
+| reported_by_user_id | bigint | Reporter |
+| text | text | Trimmed blocker text |
+| reported_on | date | The standup's date |
+| status | varchar(20) | `OPEN` or `RESOLVED` (check constraint) |
+| resolved_at, resolved_by_user_id, resolution_note | timestamp, bigint, varchar(500) | Set when resolved, cleared on reopen |
+| created_at, updated_at | timestamp | |
+| version | bigint | Optimistic locking |
+
+Index: `(team_id, status)`.
+
+### 7. Blocker Theme Reports Table
+
+The cached AI grouping of a team's open blockers: one row per team (`team_id` unique) with a SHA-256 `fingerprint` of the open set, `themes_json`, `ai_model` (null when the last attempt got no AI answer), `blocker_count` and `generated_at`.
+
 ## Relationships
 
 ```mermaid
@@ -206,7 +229,7 @@ Optimized for common queries:
 
 ## Migration Notes
 
-The schema is defined by the Flyway migrations in `src/main/resources/db/migration`, which are the source of truth where this document differs. `V1__baseline.sql` is the schema Hibernate generated before Flyway was adopted; `V2__unique_constraints.sql` adds unique keys on `team_members (team_id, user_id)`, `standups (team_id, user_id, date)`, `standup_summaries (team_id, date)` and `weekly_summaries (team_id, week_start_date)`.
+The schema is defined by the Flyway migrations in `src/main/resources/db/migration`, which are the source of truth where this document differs. `V1__baseline.sql` is the schema Hibernate generated before Flyway was adopted; `V2__unique_constraints.sql` adds unique keys on `team_members (team_id, user_id)`, `standups (team_id, user_id, date)`, `standup_summaries (team_id, date)` and `weekly_summaries (team_id, week_start_date)`. `V3__blocker_board.sql` adds the blocker tables above and backfills blockers from existing standups.
 
 Possible later work:
 1. **Audit columns** (created_by, updated_by) for compliance

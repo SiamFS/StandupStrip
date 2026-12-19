@@ -7,7 +7,10 @@ import com.siamcode.backend.config.AIConfig;
 import com.siamcode.backend.entity.Standup;
 import com.siamcode.backend.service.ai.AiCallException;
 import com.siamcode.backend.service.ai.AiSummary;
+import com.siamcode.backend.service.ai.AiThemes;
+import com.siamcode.backend.service.ai.BlockerPrompts;
 import com.siamcode.backend.service.ai.ChatCompletionClient;
+import com.siamcode.backend.service.ai.RawTheme;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,12 +20,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -54,7 +60,13 @@ class AIServiceTest {
 
     private AIService service(String key) {
         return new AIService(new AIConfig("https://example.invalid/v1", key, PRIMARY, FALLBACK, "low", 10, 16000),
-                client);
+                client, JsonMapper.builder().build());
+    }
+
+    private static BlockerPrompts.Prompt blockerPrompt() {
+        return BlockerPrompts.themes(List.of(
+                new BlockerPrompts.Entry(10L, 1L, "CI is red", 2),
+                new BlockerPrompts.Entry(11L, 2L, "Waiting on review", 0)), 16000);
     }
 
     @BeforeEach
@@ -176,5 +188,59 @@ class AIServiceTest {
             assertThat(event.getFormattedMessage()).doesNotContain(KEY);
             assertThat(event.getThrowableProxy()).isNull();
         });
+    }
+
+    @Test
+    void groupBlockersParsesThemesAndModel() {
+        when(client.complete(eq(PRIMARY), anyString(), anyString(), any())).thenReturn("""
+                {"themes":[
+                  {"title":"CI pipeline","summary":"The pipeline is failing; fix the build.","blockers":["B1"]},
+                  {"title":"Reviews","summary":"Reviews are slow; ping a reviewer.","blockers":["B2"]}]}
+                """);
+
+        Optional<AiThemes> result = service(KEY).groupBlockers(blockerPrompt());
+
+        assertThat(result).isPresent();
+        assertThat(result.get().model()).isEqualTo(PRIMARY);
+        assertThat(result.get().themes()).extracting(RawTheme::title)
+                .containsExactly("CI pipeline", "Reviews");
+        assertThat(result.get().themes().get(0).blockers()).containsExactly("B1");
+    }
+
+    @Test
+    void groupBlockersFallsBackWhenJsonIsInvalid() {
+        when(client.complete(eq(PRIMARY), anyString(), anyString(), any())).thenReturn("not json");
+        when(client.complete(eq(FALLBACK), anyString(), anyString(), any())).thenReturn("""
+                {"themes":[{"title":"CI","summary":"Fix it.","blockers":["B1","B2"]}]}
+                """);
+
+        Optional<AiThemes> result = service(KEY).groupBlockers(blockerPrompt());
+
+        assertThat(result).isPresent();
+        assertThat(result.get().model()).isEqualTo(FALLBACK);
+        assertThat(result.get().themes()).hasSize(1);
+    }
+
+    @Test
+    void groupBlockersReturnsEmptyWhenEveryModelFails() {
+        when(client.complete(anyString(), anyString(), anyString(), any())).thenReturn("{oops");
+
+        assertThat(service(KEY).groupBlockers(blockerPrompt())).isEmpty();
+    }
+
+    @Test
+    void groupBlockersStopsOnUnauthorized() {
+        when(client.complete(eq(PRIMARY), anyString(), anyString(), any()))
+                .thenThrow(HttpClientErrorException.create(HttpStatus.UNAUTHORIZED, "Unauthorized",
+                        HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8));
+
+        assertThat(service(KEY).groupBlockers(blockerPrompt())).isEmpty();
+        verify(client, never()).complete(eq(FALLBACK), anyString(), anyString(), any());
+    }
+
+    @Test
+    void groupBlockersReturnsEmptyWithoutCallWhenKeyMissing() {
+        assertThat(service("").groupBlockers(blockerPrompt())).isEmpty();
+        verify(client, never()).complete(anyString(), anyString(), anyString(), any());
     }
 }

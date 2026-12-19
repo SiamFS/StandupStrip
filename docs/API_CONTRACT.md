@@ -13,8 +13,9 @@
 3. [Teams](#3-teams)
 4. [Standups](#4-standups)
 5. [Summaries](#5-summaries)
-6. [Statistics](#6-statistics)
-7. [Error Responses](#7-error-responses)
+6. [Blockers](#6-blockers)
+7. [Statistics](#7-statistics)
+8. [Error Responses](#8-error-responses)
 
 ---
 
@@ -827,7 +828,91 @@ Authorization: Bearer <token>
 
 ---
 
-## 6. Statistics
+## 6. Blockers
+
+Every standup whose blocker text reports a real blocker creates a blocker (text such as "None", "n/a" or "-" does not). It stays OPEN until the reporter or the team owner resolves it. Editing today's standup updates its open blocker; clearing the text removes it; deleting the standup removes an open blocker and keeps a resolved one (with `standupId` null). The owner gets one alert email per new blocker, never for their own.
+
+All endpoints need `Authorization: Bearer <token>` and are limited to ACCEPTED members of the team. A deleted team returns 404 "Team has been deleted".
+
+### GET /api/blockers/teams/{teamId}?status=OPEN|RESOLVED
+
+`status` defaults to `OPEN` (oldest first). `RESOLVED` returns blockers resolved in the last 30 days, newest first, at most 100.
+
+**Success Response (200 OK):**
+```json
+[
+  {
+    "id": 12,
+    "teamId": 1,
+    "standupId": 40,
+    "reportedByUserId": 3,
+    "reportedByName": "Sam",
+    "text": "Waiting on staging DB credentials",
+    "reportedOn": "2026-12-17",
+    "ageDays": 2,
+    "status": "OPEN",
+    "resolvedAt": null,
+    "resolvedByUserId": null,
+    "resolvedByName": null,
+    "resolutionNote": null
+  }
+]
+```
+
+**Error Responses:**
+| Status | Condition |
+|--------|-----------|
+| 400 | `status` is not OPEN or RESOLVED |
+| 403 | Not a member of the team |
+| 404 | Team not found or deleted |
+
+### POST /api/blockers/{blockerId}/resolve
+
+Body optional: `{ "note": "Ops shared the credentials" }` (at most 500 characters; trimmed, empty becomes null). Returns the updated blocker.
+
+| Status | Condition |
+|--------|-----------|
+| 400 | Already resolved, or note over 500 characters |
+| 403 | Not the reporter or the team owner, or not a member |
+| 404 | Blocker or team not found |
+
+### POST /api/blockers/{blockerId}/reopen
+
+No body. Clears the resolver, time and note. Returns the updated blocker. Errors as for resolve (400 when it is already open).
+
+### GET /api/blockers/teams/{teamId}/themes
+
+Returns the last AI grouping of the team's open blockers, without calling the AI. Blockers resolved since then are left out of the themes.
+
+**Success Response (200 OK):**
+```json
+{
+  "themes": [
+    { "title": "CI pipeline timeouts", "summary": "Integration tests exceed the CI time limit; split or speed up the slow suites.", "blockerIds": [14, 17] }
+  ],
+  "openCount": 3,
+  "groupedCount": 2,
+  "omittedCount": 0,
+  "stale": true,
+  "aiAvailable": true,
+  "aiModel": "openai/gpt-oss-120b",
+  "generatedAt": "2026-12-19T09:12:03.120453",
+  "nextRefreshAt": null
+}
+```
+
+- `stale`: the open blockers changed since this grouping.
+- `aiAvailable`: false when the last attempt got no AI answer (or AI isn't configured and there is no grouping yet).
+- `omittedCount`: open blockers left out because more than 60 were open (the 60 most recent are grouped).
+- `nextRefreshAt`: set while the one-minute cooldown after the last grouping is running.
+
+### POST /api/blockers/teams/{teamId}/themes
+
+Regroups the open blockers with one AI call (Groq structured output, `json_schema` in strict mode) and returns the same shape as the GET. No AI call is made when there are no open blockers, when the open blockers are unchanged since the last successful grouping, or within one minute of the last attempt for the team; the cached report is returned instead. The AI sees blocker labels (`B1`, `B2`, …) and member labels only, never names or emails.
+
+---
+
+## 7. Statistics
 
 ### GET /api/stats/teams/{teamId}/heatmap
 
@@ -870,7 +955,7 @@ Authorization: Bearer <token>
 
 ---
 
-## 7. Error Responses
+## 8. Error Responses
 
 ### Standard Error Format
 
@@ -904,7 +989,7 @@ All error responses follow this structure:
 
 ---
 
-## 7. Common Headers
+## 9. Common Headers
 
 ### Request Headers
 
@@ -922,7 +1007,7 @@ Access-Control-Allow-Origin: http://localhost:3000
 
 ---
 
-## 8. Rate Limiting (Future)
+## 10. Rate Limiting (Future)
 
 | Endpoint Pattern | Limit |
 |------------------|-------|

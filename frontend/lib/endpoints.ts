@@ -55,4 +55,11 @@ export const ENDPOINTS = {
         SEND_TO_ALL_PENDING: (teamId: number) =>
             `/api/reminders/teams/${teamId}/all-pending`,
     },
+    BLOCKERS: {
+        LIST: (teamId: number, status: "OPEN" | "RESOLVED" = "OPEN") =>
+            `/api/blockers/teams/${teamId}?status=${status}`,
+        RESOLVE: (blockerId: number) => `/api/blockers/${blockerId}/resolve`,
+        REOPEN: (blockerId: number) => `/api/blockers/${blockerId}/reopen`,
+        THEMES: (teamId: number) => `/api/blockers/teams/${teamId}/themes`,
+    },
 };

@@ -3,6 +3,8 @@ package com.siamcode.backend.util;
 import com.siamcode.backend.dto.response.*;
 import com.siamcode.backend.entity.*;
 import org.springframework.stereotype.Component;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 @Component
 public class EntityMapper {
@@ -57,5 +59,26 @@ public class EntityMapper {
                 summary.isGeneratedByAi(),
                 summary.getCreatedAt(),
                 summary.getAiModel());
+    }
+
+    public BlockerResponse toBlockerResponse(Blocker blocker, String reportedByName, String resolvedByName,
+            LocalDate today) {
+        if (blocker == null)
+            return null;
+        long ageDays = Math.max(0, ChronoUnit.DAYS.between(blocker.getReportedOn(), today));
+        return new BlockerResponse(
+                blocker.getId(),
+                blocker.getTeamId(),
+                blocker.getStandupId(),
+                blocker.getReportedByUserId(),
+                reportedByName,
+                blocker.getText(),
+                blocker.getReportedOn(),
+                ageDays,
+                blocker.getStatus().name(),
+                blocker.getResolvedAt(),
+                blocker.getResolvedByUserId(),
+                resolvedByName,
+                blocker.getResolutionNote());
     }
 }

@@ -27,7 +27,7 @@ StandUpStrip is an async standup tool. Team members post a daily Yesterday / Tod
 | Frontend | Next.js 15.5, React 19, TypeScript, Tailwind CSS 3, shadcn/ui, Formik + Yup | `frontend/` |
 | Database | PostgreSQL (Neon in production). Flyway owns the schema: versioned SQL in `backend/src/main/resources/db/migration`, run on startup; Hibernate only validates (`ddl-auto=validate`). Change the schema with a new `V<n>__<name>.sql`, never by editing an applied migration, and keep the entities in step. | Entities in `backend/src/main/java/com/siamcode/backend/entity/` |
 | Email | Brevo transactional email HTTP API | `backend/.../service/EmailService.java` |
-| AI | Groq through the OpenAI-compatible chat completions API: `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`, then a built-in template. Settings are the `AI_CHAT_*` env vars. | `backend/.../service/AIService.java`, `service/ai/` |
+| AI | Groq through the OpenAI-compatible chat completions API: `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`, then a built-in template. Used for daily/weekly summaries and for grouping open blockers by theme (structured output, `json_schema` strict). Settings are the `AI_CHAT_*` env vars. | `backend/.../service/AIService.java`, `service/ai/`, `service/BlockerThemeService.java` |
 | Hosting | Backend: Docker on Render (`render.yaml`, `backend/Dockerfile`, JDK 21). Frontend: Vercel. | |
 
 Request flow:
@@ -165,7 +165,7 @@ While planning:
 |---|---|---|
 | Backend compile | `backend/`: `./mvnw -q compile` | Works on JDK 21 (Docker, Render) and on newer JDKs, because Lombok is declared in `annotationProcessorPaths`. On JDK 24+ Lombok prints `sun.misc.Unsafe` warnings; they are harmless. |
 | Backend tests (targeted) | `backend/`: `./mvnw -q test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=<Classes>` | Prefer focused unit tests that need no database. |
-| Backend tests (all) | `backend/`: `./mvnw -q test` | Tests that need a database (`BackendApplicationTests`, `DatabaseMigrationTest`) start `postgres:17` through Testcontainers (`support/TestcontainersConfiguration`), so **Docker must be running**; tests do not load `.env` and never touch Neon. On 2026-12-18: 66 tests, 0 failures. |
+| Backend tests (all) | `backend/`: `./mvnw -q test` | Tests that need a database (`BackendApplicationTests`, `DatabaseMigrationTest`) start `postgres:17` through Testcontainers (`support/TestcontainersConfiguration`), so **Docker must be running**; tests do not load `.env` and never touch Neon. On 2026-12-19: 152 tests, 0 failures. |
 | Frontend install | `frontend/`: `npm ci` | `node_modules` was not installed on 2026-12-18. |
 | Frontend type check | `frontend/`: `npx tsc --noEmit` | Needs `npm ci`. |
 | Frontend lint | `frontend/`: `npm run lint` | Needs `npm ci`. |
@@ -258,6 +258,7 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | `.docs/plans/2026-12-18-login-account-enumeration.md` | Done |
 | `.docs/plans/2026-12-18-team-rename-keeps-description.md` | Done |
 | `.docs/plans/2026-12-18-weekly-email-sent-flag.md` | Done |
+| `.docs/plans/2026-12-19-blocker-board.md` | Done |
 
 ## 12. Definition of done
 
