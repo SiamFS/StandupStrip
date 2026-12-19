@@ -1,6 +1,6 @@
 # Server-time "today": one app time zone
 
-**Status:** In progress (items 1–6 done: 162 tests, 0 failures; frontend type check, lint 0 errors, build pass; item 7 waits for the user)
+**Status:** Done (merged on the user's say on 2026-12-20)
 
 ## 1. Goal
 
@@ -94,4 +94,4 @@ Remove the "Server-time today" known issue; add `APP_TIME_ZONE` to the configura
 - [x] 4. Tests (section 9)
 - [x] 5. Docs: `.env.example`, `render.yaml`, README, `DECISIONS.md`, `AGENTS.md`
 - [x] 6. Full backend suite, frontend checks
-- [ ] 7. Commit, push, PR, merge (on the user's say)
+- [x] 7. Commit, push, PR, merge (2026-12-20)
