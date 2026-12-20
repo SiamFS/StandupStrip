@@ -30,7 +30,6 @@ interface AuthContextType {
     isLoading: boolean;
     login: (data: any) => Promise<void>;
     register: (data: any) => Promise<void>;
-    loginAsDemo: (role: "OWNER" | "MEMBER") => Promise<void>;
     logout: () => void;
     updateUser: (userData: Partial<User>) => void;
 }
@@ -99,20 +98,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const loginAsDemo = async (role: "OWNER" | "MEMBER") => {
-        setIsLoading(true);
-        try {
-            const response = await ApiClient.post<AuthResponse>(ENDPOINTS.AUTH.DEMO, { role });
-            storeSession(response);
-
-            router.push("/");
-        } catch (error) {
-            throw error;
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
     const register = async (data: any) => {
         setIsLoading(true);
         try {
@@ -144,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, isLoading, login, register, loginAsDemo, logout, updateUser }}>
+        <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

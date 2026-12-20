@@ -42,7 +42,7 @@ Configuration:
 - On Render there is no `.env`; the container environment is used.
 - `DB_STATUS=local|cloud` only works through `.env`, and `cloud` points at the **production** database (see section 7).
 - `APP_TIME_ZONE` (default `Asia/Dhaka`) is the zone for "today" and every stored timestamp: it is set as the JVM default at startup and used by the `Clock` bean. Use the injected `Clock` (`LocalDate.now(clock)`) in services, never the server clock.
-- `DEMO_ENABLED` (default `false`) turns on the demo: the "Northwind Platform" team is reset on every startup (`service/demo/DemoDataService`) and `POST /api/auth/demo` signs in as a demo user. Demo users (`users.demo`) are refused email-sending and team-changing actions by `DemoGuard` in the services; call it in any new action that sends email or changes team membership or settings. `EmailService` never sends to reserved domains (`example.com` and friends).
+- `DEMO_ENABLED` (default `false`) turns on the demo: the "Northwind Platform" team is reset on every startup (`service/demo/DemoDataService`) and `GET /api/auth/demo` gives the login page the demo accounts to fill in (shared password `DemoAccounts.PASSWORD`, set again on every reset). Demo users (`users.demo`) are refused email-sending and team-changing actions by `DemoGuard` in the services; call it in any new action that sends email or changes team membership or settings. `EmailService` never sends to reserved domains (`example.com` and friends).
 
 ## 2. Brief and naming
 
@@ -167,7 +167,7 @@ While planning:
 |---|---|---|
 | Backend compile | `backend/`: `./mvnw -q compile` | Works on JDK 21 (Docker, Render) and on newer JDKs, because Lombok is declared in `annotationProcessorPaths`. On JDK 24+ Lombok prints `sun.misc.Unsafe` warnings; they are harmless. |
 | Backend tests (targeted) | `backend/`: `./mvnw -q test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=<Classes>` | Prefer focused unit tests that need no database. |
-| Backend tests (all) | `backend/`: `./mvnw -q test` | Tests that need a database (`BackendApplicationTests`, `DatabaseMigrationTest`) start `postgres:17` through Testcontainers (`support/TestcontainersConfiguration`), so **Docker must be running**; tests do not load `.env` and never touch Neon. On 2026-12-20: 183 tests, 0 failures. |
+| Backend tests (all) | `backend/`: `./mvnw -q test` | Tests that need a database (`BackendApplicationTests`, `DatabaseMigrationTest`) start `postgres:17` through Testcontainers (`support/TestcontainersConfiguration`), so **Docker must be running**; tests do not load `.env` and never touch Neon. On 2026-12-20: 181 tests, 0 failures. |
 | Frontend install | `frontend/`: `npm ci` | `node_modules` was not installed on 2026-12-18. |
 | Frontend type check | `frontend/`: `npx tsc --noEmit` | Needs `npm ci`. |
 | Frontend lint | `frontend/`: `npm run lint` | Needs `npm ci`. |
@@ -263,6 +263,7 @@ Found by reading the code on 2026-12-18. Most are **not yet reproduced or fixed*
 | `.docs/plans/2026-12-20-remove-test-email-endpoint.md` | Done |
 | `.docs/plans/2026-12-20-repo-cleanup.md` | Done |
 | `.docs/plans/2026-12-20-demo-login.md` | Done |
+| `.docs/plans/2026-12-20-demo-fill-credentials.md` | Done |
 
 ## 12. Definition of done
 

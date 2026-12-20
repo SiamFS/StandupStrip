@@ -1,12 +1,15 @@
 package com.siamcode.backend.service;
 
+import com.siamcode.backend.dto.response.DemoAccountResponse;
+import com.siamcode.backend.dto.response.DemoInfoResponse;
+import java.util.List;
+
 import com.siamcode.backend.dto.request.LoginRequest;
 import com.siamcode.backend.dto.request.RegisterRequest;
 import com.siamcode.backend.dto.response.AuthResponse;
 import com.siamcode.backend.dto.response.UserResponse;
 import com.siamcode.backend.entity.User;
 import com.siamcode.backend.exception.BadRequestException;
-import com.siamcode.backend.exception.ResourceNotFoundException;
 import com.siamcode.backend.exception.UnauthorizedException;
 import com.siamcode.backend.repository.UserRepository;
 import com.siamcode.backend.service.demo.DemoAccounts;
@@ -18,7 +21,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -95,30 +97,16 @@ public class AuthService {
         return new AuthResponse(token, userResponse);
     }
 
-    public boolean isDemoEnabled() {
-        return demoEnabled;
-    }
-
-    public AuthResponse demoLogin(String role) {
+    /** The demo accounts' sign-in details while the demo is on; empty when it is off. */
+    public DemoInfoResponse getDemoInfo() {
         if (!demoEnabled) {
-            throw new ResourceNotFoundException("The demo is not available");
+            return new DemoInfoResponse(false, List.of());
         }
-
-        String normalizedRole = role == null ? "" : role.trim().toLowerCase(Locale.ROOT);
-        String email = switch (normalizedRole) {
-            case "owner" -> DemoAccounts.OWNER.email();
-            case "member" -> DemoAccounts.MEMBER.email();
-            default -> throw new BadRequestException("Role must be OWNER or MEMBER");
-        };
-
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .filter(User::isDemo)
-                .orElseThrow(() -> new ResourceNotFoundException("The demo is not available"));
-
-        String token = jwtUtil.generateToken(user.getId());
-        UserResponse userResponse = userService.getUserById(user.getId(), user.getId());
-
-        return new AuthResponse(token, userResponse);
+        return new DemoInfoResponse(true, List.of(
+                new DemoAccountResponse("OWNER", DemoAccounts.OWNER.name(), DemoAccounts.OWNER.email(),
+                        DemoAccounts.PASSWORD),
+                new DemoAccountResponse("MEMBER", DemoAccounts.MEMBER.name(), DemoAccounts.MEMBER.email(),
+                        DemoAccounts.PASSWORD)));
     }
 
     @Transactional

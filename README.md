@@ -16,7 +16,7 @@
 - **Team Management** — Create teams, invite members via code, manage settings
 - **Daily Standups** — Submit Yesterday/Today/Blockers updates
 - **AI Summaries** — One-click daily & weekly AI-generated summaries (Groq: gpt-oss-120b, with gpt-oss-20b and a template as fallbacks)
-- **Demo login** — "Try as team owner" / "Try as team member" on the login page opens a sample team with two weeks of standups; it resets on every server start and sends no email (`DEMO_ENABLED=true`)
+- **Demo login** — "Fill in team owner" / "Fill in team member" on the login page fills in a sample account (password `demo1234`) for a team with two weeks of standups; it resets on every server start and sends no email (`DEMO_ENABLED=true`)
 - **Blocker Board** — Blockers from standups stay open until resolved, with their age; AI groups the open ones by theme (Groq structured output)
 - **Participation Heatmap** — GitHub-style activity visualization
 - **Secure Team Deletion** — Password verification for destructive actions
@@ -132,7 +132,7 @@ FRONTEND_URL=http://localhost:3000
 # Time zone for "today" and timestamps (default Asia/Dhaka)
 APP_TIME_ZONE=Asia/Dhaka
 
-# Demo team and the "Try the demo" buttons on the login page (default false)
+# Demo team and the demo account buttons on the login page (default false)
 DEMO_ENABLED=false
 ```
 

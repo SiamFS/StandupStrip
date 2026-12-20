@@ -1,6 +1,7 @@
 package com.siamcode.backend.controller;
 
-import com.siamcode.backend.dto.request.DemoLoginRequest;
+import com.siamcode.backend.dto.response.DemoInfoResponse;
+
 import com.siamcode.backend.dto.request.ForgotPasswordRequest;
 import com.siamcode.backend.dto.request.LoginRequest;
 import com.siamcode.backend.dto.request.RegisterRequest;
@@ -38,13 +39,8 @@ public class AuthController {
     }
 
     @GetMapping("/demo")
-    public ResponseEntity<Map<String, Boolean>> demoStatus() {
-        return ResponseEntity.ok(Map.of("enabled", authService.isDemoEnabled()));
-    }
-
-    @PostMapping("/demo")
-    public ResponseEntity<AuthResponse> demoLogin(@Valid @RequestBody DemoLoginRequest request) {
-        return ResponseEntity.ok(authService.demoLogin(request.getRole()));
+    public ResponseEntity<DemoInfoResponse> demoInfo() {
+        return ResponseEntity.ok(authService.getDemoInfo());
     }
 
     @PostMapping("/verify-password")

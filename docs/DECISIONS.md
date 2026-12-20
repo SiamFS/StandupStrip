@@ -2,6 +2,16 @@
 
 Significant technical decisions for StandUpStrip, newest first. Each entry records the context, the options considered, the decision and its trade-offs.
 
+## 2026-12-20: Demo buttons fill in the sign-in form instead of signing in
+
+**Context.** The first demo version signed visitors in with one click through `POST /api/auth/demo`. The owner wants visitors to see the normal sign-in step: the buttons should fill in the details, and the visitor presses Sign In.
+
+**Options.** Keep the passwordless endpoint and only animate the form; give the demo accounts one public password and have `GET /api/auth/demo` return the accounts; hard-code the details in the frontend.
+
+**Decision.** All demo accounts share `DemoAccounts.PASSWORD`, set again on every reset. `GET /api/auth/demo` returns the owner and member accounts with that password while the demo is on, the login page fills the form with them, and the visitor signs in through the normal login. `POST /api/auth/demo` is removed, so there is one sign-in path. The details live only in the backend, so the frontend shows nothing when the demo is off.
+
+**Trade-offs.** The password is public; that is acceptable because demo accounts cannot change their profile or password, reset it, send email or change teams, and the data resets on restart.
+
 ## 2026-12-20: A demo team that resets on startup, reached through a demo login endpoint
 
 **Context.** The brief asks for an app hiring managers can demo. Registering and inviting teammates before seeing anything is too slow for that, and a public shared account must not send email or damage real data.

@@ -174,7 +174,7 @@ function LoginForm() {
                             ) : "Sign In"}
                         </Button>
                     </form>
-                    <DemoLogin />
+                    <DemoLogin onFill={(email, password) => formik.setValues({ email, password })} />
                 </CardContent>
                 <CardFooter className="flex flex-col gap-4">
                     <p className="text-sm text-muted-foreground">

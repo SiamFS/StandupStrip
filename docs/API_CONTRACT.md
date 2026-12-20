@@ -88,7 +88,7 @@ Authenticate an existing user.
 }
 ```
 
-`user.demo` is `true` only for the demo accounts (see `/api/auth/demo`).
+`user.demo` is `true` only for the demo accounts (see `GET /api/auth/demo`).
 
 **Error Responses:**
 | Status | Condition |
@@ -100,32 +100,21 @@ Authenticate an existing user.
 
 ### GET /api/auth/demo
 
-Whether the demo is switched on (`DEMO_ENABLED`). Public.
+Whether the demo is switched on (`DEMO_ENABLED`), and the demo accounts' sign-in details. Public. The login page uses them to fill in the form; the visitor then signs in with `POST /api/auth/login`. The demo team ("Northwind Platform") is reset on every server start.
 
 **Success Response (200 OK):**
 ```json
-{ "enabled": true }
+{
+  "enabled": true,
+  "accounts": [
+    { "role": "OWNER", "name": "Maya Chen", "email": "maya.chen@demo.example.com", "password": "demo1234" },
+    { "role": "MEMBER", "name": "Arif Rahman", "email": "arif.rahman@demo.example.com", "password": "demo1234" }
+  ]
+}
 ```
+When the demo is off: `{ "enabled": false, "accounts": [] }`.
 
----
-
-### POST /api/auth/demo
-
-Sign in to the demo team without a password. Public. The demo team ("Northwind Platform") is reset on every server start.
-
-**Request Body:**
-```json
-{ "role": "OWNER" }
-```
-`role` is `OWNER` (Maya Chen, the team owner) or `MEMBER` (Arif Rahman).
-
-**Success Response (200 OK):** the same shape as `POST /api/auth/login`, with `user.demo: true`.
-
-**Error Responses:**
-| Status | Condition |
-|--------|-----------|
-| 400 | `role` missing, or not `OWNER` / `MEMBER` |
-| 404 | The demo is switched off |
+The demo password is public on purpose. Demo accounts cannot change it or use it for anything that sends email.
 
 **Demo restrictions.** Demo users get `403 This isn't available in the demo` when they update their profile, create, rename or delete a team, add or remove members, join a team by code, accept or decline invitations, or send reminders. Nobody can join the demo team by code. Password reset and resend-verification do nothing for demo accounts. The backend never sends email to reserved domains (`example.com/.net/.org`, `.test`, `.example`, `.invalid`, `.localhost`).
 
