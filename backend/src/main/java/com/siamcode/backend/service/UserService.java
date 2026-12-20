@@ -7,6 +7,7 @@ import com.siamcode.backend.exception.BadRequestException;
 import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.exception.ResourceNotFoundException;
 import com.siamcode.backend.repository.UserRepository;
+import com.siamcode.backend.service.demo.DemoGuard;
 import com.siamcode.backend.util.EntityMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,6 +21,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EntityMapper entityMapper;
+    private final DemoGuard demoGuard;
 
     @Transactional
     public UserResponse registerUser(RegisterRequest request) {
@@ -49,6 +51,7 @@ public class UserService {
 
     @Transactional
     public UserResponse updateUser(Long id, String name, Long currentUserId) {
+        demoGuard.requireNotDemo(currentUserId);
         if (!id.equals(currentUserId)) {
             throw new ForbiddenException("You can only update your own profile");
         }

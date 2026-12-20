@@ -4,6 +4,7 @@ import com.siamcode.backend.dto.response.UserResponse;
 import com.siamcode.backend.entity.User;
 import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.UserRepository;
+import com.siamcode.backend.service.demo.DemoGuard;
 import com.siamcode.backend.util.EntityMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,7 +26,8 @@ class UserServiceTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-    private final UserService service = new UserService(userRepository, passwordEncoder, new EntityMapper());
+    private final UserService service = new UserService(userRepository, passwordEncoder, new EntityMapper(),
+            new DemoGuard(userRepository));
 
     @Test
     void updateUserRejectsOtherUser() {
@@ -33,7 +35,6 @@ class UserServiceTest {
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessage("You can only update your own profile");
 
-        verify(userRepository, never()).findById(any());
         verify(userRepository, never()).save(any());
     }
 
@@ -50,6 +51,20 @@ class UserServiceTest {
         assertThat(user.getName()).isEqualTo("New Name");
         assertThat(response.getName()).isEqualTo("New Name");
         verify(userRepository).save(user);
+    }
+
+    @Test
+    void demoUserCannotUpdateProfile() {
+        User user = new User();
+        user.setId(USER);
+        user.setDemo(true);
+        when(userRepository.findById(USER)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> service.updateUser(USER, "New Name", USER))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("This isn't available in the demo");
+
+        verify(userRepository, never()).save(any());
     }
 
     @Test

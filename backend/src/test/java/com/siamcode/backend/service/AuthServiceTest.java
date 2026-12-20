@@ -4,12 +4,16 @@ import com.siamcode.backend.dto.request.LoginRequest;
 import com.siamcode.backend.dto.response.AuthResponse;
 import com.siamcode.backend.dto.response.UserResponse;
 import com.siamcode.backend.entity.User;
+import com.siamcode.backend.exception.BadRequestException;
+import com.siamcode.backend.exception.ResourceNotFoundException;
 import com.siamcode.backend.exception.UnauthorizedException;
 import com.siamcode.backend.repository.UserRepository;
+import com.siamcode.backend.service.demo.DemoAccounts;
 import com.siamcode.backend.util.JwtUtil;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -157,5 +161,76 @@ class AuthServiceTest {
         assertThat(response.getToken()).isEqualTo("jwt");
         assertThat(response.getUser()).isSameAs(profile);
         verify(passwordEncoder, never()).encode(anyString());
+    }
+
+    private static User demoAccount(long id, String email) {
+        User user = new User();
+        user.setId(id);
+        user.setEmail(email);
+        user.setDemo(true);
+        user.setVerified(true);
+        return user;
+    }
+
+    @Test
+    void demoLoginOwnerReturnsToken() {
+        ReflectionTestUtils.setField(service, "demoEnabled", true);
+        when(userRepository.findByEmailIgnoreCase(DemoAccounts.OWNER.email()))
+                .thenReturn(Optional.of(demoAccount(3L, DemoAccounts.OWNER.email())));
+        when(jwtUtil.generateToken(3L)).thenReturn("jwt");
+        UserResponse profile = new UserResponse();
+        when(userService.getUserById(eq(3L), eq(3L))).thenReturn(profile);
+
+        AuthResponse response = service.demoLogin("OWNER");
+
+        assertThat(response.getToken()).isEqualTo("jwt");
+        assertThat(response.getUser()).isSameAs(profile);
+    }
+
+    @Test
+    void demoLoginMemberReturnsToken() {
+        ReflectionTestUtils.setField(service, "demoEnabled", true);
+        when(userRepository.findByEmailIgnoreCase(DemoAccounts.MEMBER.email()))
+                .thenReturn(Optional.of(demoAccount(4L, DemoAccounts.MEMBER.email())));
+        when(jwtUtil.generateToken(4L)).thenReturn("jwt");
+        UserResponse profile = new UserResponse();
+        when(userService.getUserById(eq(4L), eq(4L))).thenReturn(profile);
+
+        AuthResponse response = service.demoLogin(" member ");
+
+        assertThat(response.getToken()).isEqualTo("jwt");
+        assertThat(response.getUser()).isSameAs(profile);
+    }
+
+    @Test
+    void demoLoginIsNotFoundWhenDisabled() {
+        assertThatThrownBy(() -> service.demoLogin("OWNER"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("The demo is not available");
+
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void demoLoginRejectsUnknownRole() {
+        ReflectionTestUtils.setField(service, "demoEnabled", true);
+
+        assertThatThrownBy(() -> service.demoLogin("ADMIN"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Role must be OWNER or MEMBER");
+
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void passwordResetForDemoUserSendsNothing() {
+        User user = demoAccount(3L, DemoAccounts.OWNER.email());
+        when(userRepository.findByEmailIgnoreCase(DemoAccounts.OWNER.email())).thenReturn(Optional.of(user));
+
+        service.initiatePasswordReset(DemoAccounts.OWNER.email());
+
+        assertThat(user.getPasswordResetToken()).isNull();
+        verify(userRepository, never()).save(any());
+        verifyNoInteractions(emailService);
     }
 }

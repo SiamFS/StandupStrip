@@ -26,4 +26,8 @@ public interface WeeklySummaryRepository extends JpaRepository<WeeklySummary, Lo
     @Transactional
     @Query("update WeeklySummary w set w.sentToOwner = true where w.id = :id")
     int markSentToOwner(@Param("id") Long id);
+
+    @Modifying
+    @Query("delete from WeeklySummary w where w.teamId = :teamId")
+    void deleteByTeamId(@Param("teamId") Long teamId);
 }

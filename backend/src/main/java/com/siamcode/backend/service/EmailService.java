@@ -10,6 +10,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -65,9 +66,39 @@ public class EmailService {
     }
 
     /**
+     * True for domains reserved for documentation and tests (RFC 2606), which cannot receive mail.
+     * Null and addresses without an '@' count as reserved.
+     */
+    static boolean isReservedAddress(String to) {
+        if (to == null) {
+            return true;
+        }
+        int at = to.lastIndexOf('@');
+        if (at < 0) {
+            return true;
+        }
+        String domain = to.substring(at + 1).toLowerCase(Locale.ROOT);
+        if (domain.isEmpty()) {
+            return true;
+        }
+        return domain.equals("example.com") || domain.endsWith(".example.com")
+                || domain.equals("example.net") || domain.endsWith(".example.net")
+                || domain.equals("example.org") || domain.endsWith(".example.org")
+                || domain.equals("localhost")
+                || domain.endsWith(".test")
+                || domain.endsWith(".example")
+                || domain.endsWith(".invalid")
+                || domain.endsWith(".localhost");
+    }
+
+    /**
      * Send email using Brevo API (async, fire and forget)
      */
     public void sendHtmlEmail(String to, String subject, String htmlContent) {
+        if (isReservedAddress(to)) {
+            log.info("Skipping email to a reserved domain");
+            return;
+        }
         sendHtmlEmailTracked(to, subject, htmlContent);
     }
 
@@ -76,6 +107,11 @@ public class EmailService {
      * the email, and with false if email is not configured or the send failed; it never fails.
      */
     public CompletableFuture<Boolean> sendHtmlEmailTracked(String to, String subject, String htmlContent) {
+        if (isReservedAddress(to)) {
+            log.info("Skipping email to a reserved domain");
+            return CompletableFuture.completedFuture(false);
+        }
+
         if (!isConfigured()) {
             log.warn("Email service not configured. Skipping email to: {}", to);
             return CompletableFuture.completedFuture(false);

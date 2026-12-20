@@ -14,4 +14,5 @@ public class UserResponse {
     private String email;
     private Boolean verified;
     private LocalDateTime createdAt;
+    private Boolean demo;
 }

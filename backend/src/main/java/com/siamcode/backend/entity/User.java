@@ -38,6 +38,9 @@ public class User {
     @Column
     private LocalDateTime tokenExpiry;
 
+    @Column(nullable = false)
+    private boolean demo = false;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

@@ -1,5 +1,7 @@
 package com.siamcode.backend.controller;
 
+import com.siamcode.backend.dto.response.AuthResponse;
+import com.siamcode.backend.dto.response.UserResponse;
 import com.siamcode.backend.exception.GlobalExceptionHandler;
 import com.siamcode.backend.security.SecurityHelper;
 import com.siamcode.backend.service.AuthService;
@@ -12,7 +14,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class AuthControllerTest {
@@ -54,6 +59,28 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(authService);
+    }
+
+    @Test
+    void demoStatusReturnsEnabledFlag() throws Exception {
+        when(authService.isDemoEnabled()).thenReturn(true);
+
+        mockMvc.perform(get("/api/auth/demo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true));
+    }
+
+    @Test
+    void demoLoginReturnsTokenJson() throws Exception {
+        when(authService.demoLogin("OWNER")).thenReturn(new AuthResponse("jwt", new UserResponse()));
+
+        mockMvc.perform(post("/api/auth/demo")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"OWNER\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt"));
+
+        verify(authService).demoLogin("OWNER");
     }
 
     @Test

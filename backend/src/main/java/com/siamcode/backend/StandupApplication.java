@@ -65,6 +65,7 @@ public class StandupApplication {
             copyEnvToProperty("BREVO_FROM_NAME");
             copyEnvToProperty("FRONTEND_URL");
             copyEnvToProperty("APP_TIME_ZONE");
+            copyEnvToProperty("DEMO_ENABLED");
 
             System.out.println("==> Environment configured for cloud deployment\n");
             return;

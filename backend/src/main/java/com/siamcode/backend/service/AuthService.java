@@ -6,15 +6,19 @@ import com.siamcode.backend.dto.response.AuthResponse;
 import com.siamcode.backend.dto.response.UserResponse;
 import com.siamcode.backend.entity.User;
 import com.siamcode.backend.exception.BadRequestException;
+import com.siamcode.backend.exception.ResourceNotFoundException;
 import com.siamcode.backend.exception.UnauthorizedException;
 import com.siamcode.backend.repository.UserRepository;
+import com.siamcode.backend.service.demo.DemoAccounts;
 import com.siamcode.backend.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,6 +32,9 @@ public class AuthService {
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+
+    @Value("${app.demo.enabled:false}")
+    private boolean demoEnabled;
 
     /** Hash of a random value, compared against when the email is unknown; created on first use. */
     private volatile String cachedUnknownUserHash;
@@ -88,6 +95,32 @@ public class AuthService {
         return new AuthResponse(token, userResponse);
     }
 
+    public boolean isDemoEnabled() {
+        return demoEnabled;
+    }
+
+    public AuthResponse demoLogin(String role) {
+        if (!demoEnabled) {
+            throw new ResourceNotFoundException("The demo is not available");
+        }
+
+        String normalizedRole = role == null ? "" : role.trim().toLowerCase(Locale.ROOT);
+        String email = switch (normalizedRole) {
+            case "owner" -> DemoAccounts.OWNER.email();
+            case "member" -> DemoAccounts.MEMBER.email();
+            default -> throw new BadRequestException("Role must be OWNER or MEMBER");
+        };
+
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .filter(User::isDemo)
+                .orElseThrow(() -> new ResourceNotFoundException("The demo is not available"));
+
+        String token = jwtUtil.generateToken(user.getId());
+        UserResponse userResponse = userService.getUserById(user.getId(), user.getId());
+
+        return new AuthResponse(token, userResponse);
+    }
+
     @Transactional
     public void verifyEmail(String token) {
         User user = userRepository.findByVerificationToken(token)
@@ -120,6 +153,11 @@ public class AuthService {
         }
 
         User user = userOptional.get();
+        if (user.isDemo()) {
+            log.info("Password reset requested for a demo account");
+            return;
+        }
+
         String token = java.util.UUID.randomUUID().toString();
         user.setPasswordResetToken(token);
         user.setTokenExpiry(java.time.LocalDateTime.now().plusHours(1));
@@ -160,6 +198,10 @@ public class AuthService {
     @Transactional
     public void resendVerificationEmail(Long userId) {
         User user = userService.findUserEntityById(userId);
+
+        if (user.isDemo()) {
+            return;
+        }
 
         if (user.isVerified()) {
             throw new BadRequestException("Email is already verified");

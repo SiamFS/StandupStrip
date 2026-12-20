@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.concurrent.CompletableFuture;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,6 +14,29 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 class EmailServiceTest {
+
+    @Test
+    void reservedDomainsAreRecognised() {
+        assertThat(EmailService.isReservedAddress("a@demo.example.com")).isTrue();
+        assertThat(EmailService.isReservedAddress("a@example.org")).isTrue();
+        assertThat(EmailService.isReservedAddress("a@x.test")).isTrue();
+        assertThat(EmailService.isReservedAddress("a@x.invalid")).isTrue();
+        assertThat(EmailService.isReservedAddress("nobody")).isTrue();
+        assertThat(EmailService.isReservedAddress("a@gmail.com")).isFalse();
+        assertThat(EmailService.isReservedAddress("a@company.io")).isFalse();
+    }
+
+    @Test
+    void trackedSendToReservedDomainIsSkippedWithoutHttp() {
+        EmailService service = new EmailService();
+        ReflectionTestUtils.setField(service, "brevoApiKey", "test-key");
+        ReflectionTestUtils.setField(service, "brevoFromEmail", "noreply@company.io");
+
+        CompletableFuture<Boolean> result = service.sendHtmlEmailTracked("a@demo.example.com", "Subject", "<p>Hi</p>");
+
+        assertThat(result.isDone()).isTrue();
+        assertThat(result.join()).isFalse();
+    }
 
     @Test
     void trackedSendReportsNotSentWhenEmailIsNotConfigured() {

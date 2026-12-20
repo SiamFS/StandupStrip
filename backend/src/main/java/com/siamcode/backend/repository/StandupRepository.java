@@ -2,6 +2,9 @@ package com.siamcode.backend.repository;
 
 import com.siamcode.backend.entity.Standup;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,4 +21,8 @@ public interface StandupRepository extends JpaRepository<Standup, Long> {
     @org.springframework.data.jpa.repository.Query("SELECT s.date, COUNT(s) FROM Standup s WHERE s.teamId = :teamId AND s.date >= :startDate GROUP BY s.date")
     List<Object[]> countDailyStandupsByTeamId(@org.springframework.data.repository.query.Param("teamId") Long teamId,
             @org.springframework.data.repository.query.Param("startDate") LocalDate startDate);
+
+    @Modifying
+    @Query("delete from Standup s where s.teamId = :teamId")
+    void deleteByTeamId(@Param("teamId") Long teamId);
 }

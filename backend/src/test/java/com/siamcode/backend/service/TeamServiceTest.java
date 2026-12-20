@@ -5,12 +5,14 @@ import com.siamcode.backend.dto.response.TeamResponse;
 import com.siamcode.backend.entity.InvitationStatus;
 import com.siamcode.backend.entity.Team;
 import com.siamcode.backend.entity.TeamMember;
+import com.siamcode.backend.entity.User;
 import com.siamcode.backend.exception.BadRequestException;
 import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.exception.ResourceNotFoundException;
 import com.siamcode.backend.repository.TeamMemberRepository;
 import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.repository.UserRepository;
+import com.siamcode.backend.service.demo.DemoGuard;
 import com.siamcode.backend.util.EntityMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -30,13 +32,66 @@ class TeamServiceTest {
 
     private static final long TEAM = 5L;
     private static final long MEMBER = 9L;
+    private static final long DEMO = 12L;
 
     private final TeamRepository teamRepository = mock(TeamRepository.class);
     private final TeamMemberRepository teamMemberRepository = mock(TeamMemberRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final EmailService emailService = mock(EmailService.class);
     private final TeamService service = new TeamService(teamRepository, teamMemberRepository, userRepository,
-            emailService, new EntityMapper());
+            emailService, new EntityMapper(), new DemoGuard(userRepository));
+
+    @Test
+    void demoUserCannotCreateTeam() {
+        User demoUser = new User();
+        demoUser.setId(DEMO);
+        demoUser.setDemo(true);
+        when(userRepository.findById(DEMO)).thenReturn(Optional.of(demoUser));
+
+        assertThatThrownBy(() -> service.createTeam(new com.siamcode.backend.dto.request.CreateTeamRequest("New", null),
+                DEMO))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("This isn't available in the demo");
+
+        verify(teamRepository, never()).save(any());
+    }
+
+    @Test
+    void demoOwnerCannotAddMember() {
+        User demoUser = new User();
+        demoUser.setId(DEMO);
+        demoUser.setDemo(true);
+        when(userRepository.findById(DEMO)).thenReturn(Optional.of(demoUser));
+
+        assertThatThrownBy(() -> service.addMember(TEAM,
+                new com.siamcode.backend.dto.request.AddTeamMemberRequest("sam@example.com", "MEMBER"), DEMO))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("This isn't available in the demo");
+
+        verify(teamMemberRepository, never()).save(any());
+    }
+
+    @Test
+    void realUserCannotJoinDemoTeam() {
+        User realUser = new User();
+        realUser.setId(MEMBER);
+        User demoOwner = new User();
+        demoOwner.setId(DEMO);
+        demoOwner.setDemo(true);
+        when(userRepository.findById(MEMBER)).thenReturn(Optional.of(realUser));
+        when(userRepository.findById(DEMO)).thenReturn(Optional.of(demoOwner));
+
+        Team team = new Team();
+        team.setId(TEAM);
+        team.setOwnerUserId(DEMO);
+        when(teamRepository.findByInviteCodeAndDeletedFalse("CODE")).thenReturn(Optional.of(team));
+
+        assertThatThrownBy(() -> service.joinTeamByCode("CODE", MEMBER))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("This isn't available in the demo");
+
+        verify(teamMemberRepository, never()).save(any());
+    }
 
     @Test
     void getTeamByIdRejectsNonMember() {
