@@ -31,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 
 /** Seeds and resets the demo team. Only rows whose team id is the demo team's are deleted. */
 @Service
@@ -147,6 +146,10 @@ public class DemoDataService {
                 throw new IllegalStateException(
                         "Demo email " + person.email() + " belongs to a real account; demo data not seeded");
             }
+            if (!passwordEncoder.matches(DemoAccounts.PASSWORD, user.getPasswordHash())) {
+                user.setPasswordHash(passwordEncoder.encode(DemoAccounts.PASSWORD));
+                return userRepository.save(user);
+            }
             return user;
         }
 
@@ -155,7 +158,7 @@ public class DemoDataService {
         user.setEmail(person.email());
         user.setDemo(true);
         user.setVerified(true);
-        user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+        user.setPasswordHash(passwordEncoder.encode(DemoAccounts.PASSWORD));
         return userRepository.save(user);
     }
 

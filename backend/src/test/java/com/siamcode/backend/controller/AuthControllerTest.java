@@ -1,5 +1,8 @@
 package com.siamcode.backend.controller;
 
+import java.util.List;
+import com.siamcode.backend.dto.response.DemoAccountResponse;
+import com.siamcode.backend.dto.response.DemoInfoResponse;
 import com.siamcode.backend.dto.response.AuthResponse;
 import com.siamcode.backend.dto.response.UserResponse;
 import com.siamcode.backend.exception.GlobalExceptionHandler;
@@ -62,25 +65,16 @@ class AuthControllerTest {
     }
 
     @Test
-    void demoStatusReturnsEnabledFlag() throws Exception {
-        when(authService.isDemoEnabled()).thenReturn(true);
+    void demoInfoReturnsAccountsToFillIn() throws Exception {
+        when(authService.getDemoInfo()).thenReturn(new DemoInfoResponse(true, List.of(
+                new DemoAccountResponse("OWNER", "Maya Chen", "maya.chen@demo.example.com", "demo1234"))));
 
         mockMvc.perform(get("/api/auth/demo"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.enabled").value(true));
-    }
-
-    @Test
-    void demoLoginReturnsTokenJson() throws Exception {
-        when(authService.demoLogin("OWNER")).thenReturn(new AuthResponse("jwt", new UserResponse()));
-
-        mockMvc.perform(post("/api/auth/demo")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"role\":\"OWNER\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value("jwt"));
-
-        verify(authService).demoLogin("OWNER");
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.accounts[0].role").value("OWNER"))
+                .andExpect(jsonPath("$.accounts[0].email").value("maya.chen@demo.example.com"))
+                .andExpect(jsonPath("$.accounts[0].password").value("demo1234"));
     }
 
     @Test

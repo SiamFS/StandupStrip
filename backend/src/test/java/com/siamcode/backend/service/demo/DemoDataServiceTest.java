@@ -1,5 +1,6 @@
 package com.siamcode.backend.service.demo;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.siamcode.backend.entity.BlockerStatus;
 import com.siamcode.backend.entity.InvitationStatus;
 import com.siamcode.backend.entity.Standup;
@@ -28,6 +29,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class DemoDataServiceTest {
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private DemoDataService demoDataService;
@@ -66,6 +70,19 @@ class DemoDataServiceTest {
         assertThat(standupRepository.findByTeamIdAndDate(team.getId(), today)).hasSize(3);
         assertThat(blockerRepository.findByTeamIdAndStatus(team.getId(), BlockerStatus.OPEN)).hasSize(5);
         assertThat(blockerRepository.findByTeamIdAndStatus(team.getId(), BlockerStatus.RESOLVED)).hasSize(3);
+    }
+
+    @Test
+    void demoUsersSignInWithTheSharedPassword() {
+        demoDataService.reset();
+        User owner = demoUsers().stream()
+                .filter(user -> user.getEmail().equals(DemoAccounts.OWNER.email())).findFirst().orElseThrow();
+        owner.setPasswordHash(passwordEncoder.encode("an-old-random-password"));
+        userRepository.save(owner);
+
+        demoDataService.reset();
+
+        assertThat(demoUsers()).allMatch(user -> passwordEncoder.matches(DemoAccounts.PASSWORD, user.getPasswordHash()));
     }
 
     @Test

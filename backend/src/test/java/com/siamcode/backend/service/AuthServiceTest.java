@@ -1,5 +1,7 @@
 package com.siamcode.backend.service;
 
+import com.siamcode.backend.dto.response.DemoAccountResponse;
+import com.siamcode.backend.dto.response.DemoInfoResponse;
 import com.siamcode.backend.dto.request.LoginRequest;
 import com.siamcode.backend.dto.response.AuthResponse;
 import com.siamcode.backend.dto.response.UserResponse;
@@ -173,53 +175,25 @@ class AuthServiceTest {
     }
 
     @Test
-    void demoLoginOwnerReturnsToken() {
+    void demoInfoListsOwnerAndMemberWhenEnabled() {
         ReflectionTestUtils.setField(service, "demoEnabled", true);
-        when(userRepository.findByEmailIgnoreCase(DemoAccounts.OWNER.email()))
-                .thenReturn(Optional.of(demoAccount(3L, DemoAccounts.OWNER.email())));
-        when(jwtUtil.generateToken(3L)).thenReturn("jwt");
-        UserResponse profile = new UserResponse();
-        when(userService.getUserById(eq(3L), eq(3L))).thenReturn(profile);
 
-        AuthResponse response = service.demoLogin("OWNER");
+        DemoInfoResponse info = service.getDemoInfo();
 
-        assertThat(response.getToken()).isEqualTo("jwt");
-        assertThat(response.getUser()).isSameAs(profile);
+        assertThat(info.enabled()).isTrue();
+        assertThat(info.accounts()).extracting(DemoAccountResponse::role).containsExactly("OWNER", "MEMBER");
+        assertThat(info.accounts()).extracting(DemoAccountResponse::email)
+                .containsExactly(DemoAccounts.OWNER.email(), DemoAccounts.MEMBER.email());
+        assertThat(info.accounts()).extracting(DemoAccountResponse::password)
+                .containsOnly(DemoAccounts.PASSWORD);
     }
 
     @Test
-    void demoLoginMemberReturnsToken() {
-        ReflectionTestUtils.setField(service, "demoEnabled", true);
-        when(userRepository.findByEmailIgnoreCase(DemoAccounts.MEMBER.email()))
-                .thenReturn(Optional.of(demoAccount(4L, DemoAccounts.MEMBER.email())));
-        when(jwtUtil.generateToken(4L)).thenReturn("jwt");
-        UserResponse profile = new UserResponse();
-        when(userService.getUserById(eq(4L), eq(4L))).thenReturn(profile);
+    void demoInfoIsEmptyWhenDisabled() {
+        DemoInfoResponse info = service.getDemoInfo();
 
-        AuthResponse response = service.demoLogin(" member ");
-
-        assertThat(response.getToken()).isEqualTo("jwt");
-        assertThat(response.getUser()).isSameAs(profile);
-    }
-
-    @Test
-    void demoLoginIsNotFoundWhenDisabled() {
-        assertThatThrownBy(() -> service.demoLogin("OWNER"))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("The demo is not available");
-
-        verifyNoInteractions(userRepository);
-    }
-
-    @Test
-    void demoLoginRejectsUnknownRole() {
-        ReflectionTestUtils.setField(service, "demoEnabled", true);
-
-        assertThatThrownBy(() -> service.demoLogin("ADMIN"))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessage("Role must be OWNER or MEMBER");
-
-        verifyNoInteractions(userRepository);
+        assertThat(info.enabled()).isFalse();
+        assertThat(info.accounts()).isEmpty();
     }
 
     @Test

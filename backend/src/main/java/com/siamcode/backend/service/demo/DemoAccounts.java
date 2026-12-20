@@ -5,6 +5,11 @@ import java.util.List;
 /** The fixed identities of the demo team. The addresses are on a reserved domain and cannot receive mail. */
 public final class DemoAccounts {
 
+    /**
+     * Shared password of every demo account. It is public on purpose (the login page fills it in);
+     * demo users cannot change it, reset it or use it for anything that sends email.
+     */
+    public static final String PASSWORD = "demo1234";
     public static final String DOMAIN = "demo.example.com";
     public static final String TEAM_NAME = "Northwind Platform";
     public static final String TEAM_DESCRIPTION = "Demo team: a small platform squad shipping a billing dashboard.";
