@@ -15,6 +15,7 @@ import {
     CardTitle,
 } from "@/components/ui/Card";
 import Link from "next/link";
+import DemoLogin from "@/components/DemoLogin";
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -173,6 +174,7 @@ function LoginForm() {
                             ) : "Sign In"}
                         </Button>
                     </form>
+                    <DemoLogin />
                 </CardContent>
                 <CardFooter className="flex flex-col gap-4">
                     <p className="text-sm text-muted-foreground">

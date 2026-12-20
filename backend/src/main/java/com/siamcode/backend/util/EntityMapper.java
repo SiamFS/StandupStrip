@@ -17,7 +17,8 @@ public class EntityMapper {
                 user.getName(),
                 user.getEmail(),
                 user.isVerified(),
-                user.getCreatedAt());
+                user.getCreatedAt(),
+                user.isDemo());
     }
 
     public TeamResponse toTeamResponse(Team team) {

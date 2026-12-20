@@ -61,6 +61,10 @@ services:
       - key: APP_TIME_ZONE
         value: Asia/Dhaka
 
+      # Demo team reset on startup and demo login buttons (see README)
+      - key: DEMO_ENABLED
+        value: "true"
+
       # Frontend URL (for email verification links)
       - key: FRONTEND_URL
         sync: false  # Set to your deployed frontend URL

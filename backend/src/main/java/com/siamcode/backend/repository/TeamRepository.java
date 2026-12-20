@@ -12,4 +12,6 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
     List<Team> findByDeletedFalse();
 
     java.util.Optional<Team> findByInviteCodeAndDeletedFalse(String inviteCode);
+
+    java.util.Optional<Team> findFirstByOwnerUserIdAndNameAndDeletedFalse(Long ownerUserId, String name);
 }

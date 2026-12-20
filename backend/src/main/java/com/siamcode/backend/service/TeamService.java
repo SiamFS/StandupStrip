@@ -15,6 +15,7 @@ import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.repository.TeamMemberRepository;
 import com.siamcode.backend.repository.UserRepository;
+import com.siamcode.backend.service.demo.DemoGuard;
 import com.siamcode.backend.util.EntityMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,9 +33,11 @@ public class TeamService {
     private final UserRepository userRepository;
     private final EmailService emailService;
     private final EntityMapper entityMapper;
+    private final DemoGuard demoGuard;
 
     @Transactional
     public TeamResponse createTeam(CreateTeamRequest request, Long ownerUserId) {
+        demoGuard.requireNotDemo(ownerUserId);
         Team team = new Team();
         team.setName(request.getName());
         team.setDescription(request.getDescription());
@@ -88,6 +91,7 @@ public class TeamService {
 
     @Transactional
     public TeamResponse updateTeam(Long teamId, UpdateTeamRequest request, Long currentUserId) {
+        demoGuard.requireNotDemo(currentUserId);
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + teamId));
 
@@ -119,6 +123,7 @@ public class TeamService {
 
     @Transactional
     public void deleteTeam(Long teamId, Long currentUserId) {
+        demoGuard.requireNotDemo(currentUserId);
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + teamId));
 
@@ -134,6 +139,7 @@ public class TeamService {
 
     @Transactional
     public void addMember(Long teamId, AddTeamMemberRequest request, Long currentUserId) {
+        demoGuard.requireNotDemo(currentUserId);
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + teamId));
 
@@ -184,6 +190,7 @@ public class TeamService {
 
     @Transactional
     public void removeMember(Long teamId, Long userId, Long currentUserId) {
+        demoGuard.requireNotDemo(currentUserId);
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + teamId));
 
@@ -263,8 +270,13 @@ public class TeamService {
 
     @Transactional
     public void joinTeamByCode(String inviteCode, Long userId) {
+        demoGuard.requireNotDemo(userId);
         Team team = teamRepository.findByInviteCodeAndDeletedFalse(inviteCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid invite code"));
+
+        if (userRepository.findById(team.getOwnerUserId()).map(User::isDemo).orElse(false)) {
+            throw new ForbiddenException(DemoGuard.MESSAGE);
+        }
 
         // A REJECTED row is reused, so a user never has two membership rows for one team
         TeamMember member = teamMemberRepository.findByTeamIdAndUserId(team.getId(), userId)
@@ -292,6 +304,7 @@ public class TeamService {
 
     @Transactional
     public void acceptInvitation(Long teamId, Long userId) {
+        demoGuard.requireNotDemo(userId);
         TeamMember member = teamMemberRepository.findByTeamIdAndUserId(teamId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
 
@@ -306,6 +319,7 @@ public class TeamService {
 
     @Transactional
     public void rejectInvitation(Long teamId, Long userId) {
+        demoGuard.requireNotDemo(userId);
         TeamMember member = teamMemberRepository.findByTeamIdAndUserId(teamId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
 

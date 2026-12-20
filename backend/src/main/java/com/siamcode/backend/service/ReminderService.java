@@ -9,6 +9,7 @@ import com.siamcode.backend.exception.ForbiddenException;
 import com.siamcode.backend.repository.StandupRepository;
 import com.siamcode.backend.repository.TeamRepository;
 import com.siamcode.backend.repository.UserRepository;
+import com.siamcode.backend.service.demo.DemoGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,25 +30,29 @@ public class ReminderService {
     private final UserRepository userRepository;
     private final StandupRepository standupRepository;
     private final Clock clock;
+    private final DemoGuard demoGuard;
 
     @Value("${frontend.url:http://localhost:3000}")
     private String frontendUrl;
 
     public ReminderService(EmailService emailService, TeamService teamService,
             TeamRepository teamRepository, UserRepository userRepository,
-            StandupRepository standupRepository, Clock clock) {
+            StandupRepository standupRepository, Clock clock,
+            DemoGuard demoGuard) {
         this.emailService = emailService;
         this.teamService = teamService;
         this.teamRepository = teamRepository;
         this.userRepository = userRepository;
         this.standupRepository = standupRepository;
         this.clock = clock;
+        this.demoGuard = demoGuard;
     }
 
     /**
      * Send a standup reminder to a specific team member
      */
     public ReminderResponse sendReminderToMember(Long teamId, Long targetUserId, Long currentUserId) {
+        demoGuard.requireNotDemo(currentUserId);
         // Verify current user is team owner
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + teamId));
@@ -80,6 +85,7 @@ public class ReminderService {
      * Send reminders to all team members who haven't submitted standup today
      */
     public ReminderResponse sendReminderToAllPending(Long teamId, Long currentUserId) {
+        demoGuard.requireNotDemo(currentUserId);
         // Verify current user is team owner
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + teamId));

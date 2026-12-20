@@ -2,6 +2,7 @@ export interface UserResponse {
     id: number;
     name: string;
     email: string;
+    demo?: boolean;
 }
 
 export interface Team {

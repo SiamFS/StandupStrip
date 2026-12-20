@@ -1,5 +1,6 @@
 package com.siamcode.backend.controller;
 
+import com.siamcode.backend.dto.request.DemoLoginRequest;
 import com.siamcode.backend.dto.request.ForgotPasswordRequest;
 import com.siamcode.backend.dto.request.LoginRequest;
 import com.siamcode.backend.dto.request.RegisterRequest;
@@ -13,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -32,6 +35,16 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/demo")
+    public ResponseEntity<Map<String, Boolean>> demoStatus() {
+        return ResponseEntity.ok(Map.of("enabled", authService.isDemoEnabled()));
+    }
+
+    @PostMapping("/demo")
+    public ResponseEntity<AuthResponse> demoLogin(@Valid @RequestBody DemoLoginRequest request) {
+        return ResponseEntity.ok(authService.demoLogin(request.getRole()));
     }
 
     @PostMapping("/verify-password")

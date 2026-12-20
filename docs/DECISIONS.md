@@ -2,6 +2,16 @@
 
 Significant technical decisions for StandUpStrip, newest first. Each entry records the context, the options considered, the decision and its trade-offs.
 
+## 2026-12-20: A demo team that resets on startup, reached through a demo login endpoint
+
+**Context.** The brief asks for an app hiring managers can demo. Registering and inviting teammates before seeing anything is too slow for that, and a public shared account must not send email or damage real data.
+
+**Options.** A one-off SQL seed on Neon with a shared password on the login page; a seeded team reset on every startup with a passwordless demo endpoint; a separate demo deployment.
+
+**Decision.** `users.demo` (V4) marks five demo accounts on the reserved `demo.example.com` domain with unusable random passwords. With `DEMO_ENABLED=true`, an `ApplicationRunner` resets only the demo team's blockers, theme report, summaries and standups on every startup and reseeds two weeks dated from today. `POST /api/auth/demo` signs in as the owner or a member. Services refuse email-sending and team-changing actions for demo users (`DemoGuard`), and `EmailService` never sends to reserved domains as a backstop.
+
+**Trade-offs.** Visitors can post text other visitors see until the next restart; Render free restarts after idle, so it is short-lived. Demo visitors can spend the Groq quota; summaries then fall back to the template and regrouping has a per-team cooldown. A separate deployment would isolate data fully but doubles hosting on free tiers.
+
 ## 2026-12-20: One configured time zone for "today" and timestamps
 
 **Context.** The backend took "today" from the JVM clock, which is UTC on Render, while the team works in Dhaka (UTC+6). A standup posted between midnight and 6 am was filed under the previous day and could not be edited, timestamps displayed 6 hours early, and blocker ages were off by a day. A fix on 2026-01-09 hard-coded `Asia/Dhaka` in three calls and set `hibernate.jdbc.time_zone`, which shifts stored `LocalDateTime` values when the JVM zone differs; it was reverted.

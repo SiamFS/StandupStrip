@@ -15,6 +15,7 @@
 | name | VARCHAR(255) | NOT NULL | User's display name |
 | email | VARCHAR(255) | NOT NULL, UNIQUE | User's email (login) |
 | password_hash | VARCHAR(255) | NOT NULL | Bcrypt password hash |
+| demo | BOOLEAN | NOT NULL, DEFAULT false | Demo account (V4): reached only through `POST /api/auth/demo`; guarded actions return 403 |
 | created_at | TIMESTAMP | NOT NULL, DEFAULT NOW() | Account creation timestamp |
 | updated_at | TIMESTAMP | DEFAULT NOW() | Last profile update |
 
@@ -229,7 +230,7 @@ Optimized for common queries:
 
 ## Migration Notes
 
-The schema is defined by the Flyway migrations in `src/main/resources/db/migration`, which are the source of truth where this document differs. `V1__baseline.sql` is the schema Hibernate generated before Flyway was adopted; `V2__unique_constraints.sql` adds unique keys on `team_members (team_id, user_id)`, `standups (team_id, user_id, date)`, `standup_summaries (team_id, date)` and `weekly_summaries (team_id, week_start_date)`. `V3__blocker_board.sql` adds the blocker tables above and backfills blockers from existing standups.
+The schema is defined by the Flyway migrations in `src/main/resources/db/migration`, which are the source of truth where this document differs. `V1__baseline.sql` is the schema Hibernate generated before Flyway was adopted; `V2__unique_constraints.sql` adds unique keys on `team_members (team_id, user_id)`, `standups (team_id, user_id, date)`, `standup_summaries (team_id, date)` and `weekly_summaries (team_id, week_start_date)`. `V3__blocker_board.sql` adds the blocker tables above and backfills blockers from existing standups. `V4__demo_accounts.sql` adds `users.demo`.
 
 Possible later work:
 1. **Audit columns** (created_by, updated_by) for compliance
