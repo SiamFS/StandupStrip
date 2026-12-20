@@ -10,6 +10,18 @@ interface User {
     email: string;
     name: string;
     verified: boolean;
+    demo: boolean;
+}
+
+interface AuthResponse {
+    token: string;
+    user?: {
+        id: number;
+        email: string;
+        name: string;
+        verified?: boolean;
+        demo?: boolean;
+    };
 }
 
 interface AuthContextType {
@@ -18,6 +30,7 @@ interface AuthContextType {
     isLoading: boolean;
     login: (data: any) => Promise<void>;
     register: (data: any) => Promise<void>;
+    loginAsDemo: (role: "OWNER" | "MEMBER") => Promise<void>;
     logout: () => void;
     updateUser: (userData: Partial<User>) => void;
 }
@@ -52,26 +65,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
     }, []);
 
+    const storeSession = (response: AuthResponse) => {
+        const authToken = response.token;
+
+        localStorage.setItem("token", authToken);
+        setToken(authToken);
+
+        // Backend returns { token, user: { id, email, name, verified, demo } }
+        if (response.user) {
+            const userObj: User = {
+                id: response.user.id,
+                email: response.user.email,
+                name: response.user.name,
+                verified: response.user.verified ?? false,
+                demo: response.user.demo ?? false
+            };
+            localStorage.setItem("user", JSON.stringify(userObj));
+            setUser(userObj);
+        }
+    };
+
     const login = async (data: any) => {
         setIsLoading(true);
         try {
-            const response: any = await ApiClient.post(ENDPOINTS.AUTH.LOGIN, data);
-            const authToken = response.token;
+            const response = await ApiClient.post<AuthResponse>(ENDPOINTS.AUTH.LOGIN, data);
+            storeSession(response);
 
-            localStorage.setItem("token", authToken);
-            setToken(authToken);
+            router.push("/");
+        } catch (error) {
+            throw error;
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
-            // Backend returns { token, user: { id, email, name, verified } }
-            if (response.user) {
-                const userObj: User = {
-                    id: response.user.id,
-                    email: response.user.email,
-                    name: response.user.name,
-                    verified: response.user.verified ?? false
-                };
-                localStorage.setItem("user", JSON.stringify(userObj));
-                setUser(userObj);
-            }
+    const loginAsDemo = async (role: "OWNER" | "MEMBER") => {
+        setIsLoading(true);
+        try {
+            const response = await ApiClient.post<AuthResponse>(ENDPOINTS.AUTH.DEMO, { role });
+            storeSession(response);
 
             router.push("/");
         } catch (error) {
@@ -112,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updateUser }}>
+        <AuthContext.Provider value={{ user, token, isLoading, login, register, loginAsDemo, logout, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

@@ -4,6 +4,7 @@ export const ENDPOINTS = {
     AUTH: {
         LOGIN: "/api/auth/login",
         REGISTER: "/api/auth/register",
+        DEMO: "/api/auth/demo",
         VERIFY_PASSWORD: "/api/auth/verify-password",
         RESEND_VERIFICATION: "/api/auth/resend-verification",
     },

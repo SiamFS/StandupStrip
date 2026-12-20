@@ -80,16 +80,54 @@ Authenticate an existing user.
   "user": {
     "id": 1,
     "name": "John Doe",
-    "email": "john@example.com"
+    "email": "john@example.com",
+    "verified": true,
+    "createdAt": "2026-01-02T10:00:00",
+    "demo": false
   }
 }
 ```
+
+`user.demo` is `true` only for the demo accounts (see `/api/auth/demo`).
 
 **Error Responses:**
 | Status | Condition |
 |--------|-----------|
 | 401 | Invalid email or password (also for an email with no account, so login doesn't reveal which emails are registered) |
 | 401 | Email not verified (returned only when the password is correct) |
+
+---
+
+### GET /api/auth/demo
+
+Whether the demo is switched on (`DEMO_ENABLED`). Public.
+
+**Success Response (200 OK):**
+```json
+{ "enabled": true }
+```
+
+---
+
+### POST /api/auth/demo
+
+Sign in to the demo team without a password. Public. The demo team ("Northwind Platform") is reset on every server start.
+
+**Request Body:**
+```json
+{ "role": "OWNER" }
+```
+`role` is `OWNER` (Maya Chen, the team owner) or `MEMBER` (Arif Rahman).
+
+**Success Response (200 OK):** the same shape as `POST /api/auth/login`, with `user.demo: true`.
+
+**Error Responses:**
+| Status | Condition |
+|--------|-----------|
+| 400 | `role` missing, or not `OWNER` / `MEMBER` |
+| 404 | The demo is switched off |
+
+**Demo restrictions.** Demo users get `403 This isn't available in the demo` when they update their profile, create, rename or delete a team, add or remove members, join a team by code, accept or decline invitations, or send reminders. Nobody can join the demo team by code. Password reset and resend-verification do nothing for demo accounts. The backend never sends email to reserved domains (`example.com/.net/.org`, `.test`, `.example`, `.invalid`, `.localhost`).
 
 ---
 
